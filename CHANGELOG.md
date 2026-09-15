@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.6.3] - 2026-09-15
+
 ### Fixed
 - Unity 6 Compatibility: Fixed obsolete API compiler errors (`CS0619`) by migrating `InstanceID` usages to Unity 6's `EntityId` system:
   - Updated `ScenePackEditor` to use `EntityId` in `[OnOpenAsset]` and `EditorUtility.EntityIdToObject`.

@@ -1,7 +1,7 @@
 {
     "name": "com.matrixrex.rextools",
     "displayName": "RexTools",
-    "version": "0.6.2",
+    "version": "0.6.3",
     "unity": "6000.0",
     "description": "Several Unity Utility Tools",
     "keywords": [
