@@ -21,10 +21,10 @@
         <uie:EnumField name="prop-type" label="Property Type" />
         
         <ui:VisualElement name="value-container" style="margin-top: 5px; margin-bottom: 10px;">
-            <uie:ColorField name="color-value" label="Value" class="rex-hidden" />
-            <ui:FloatField name="float-value" label="Value" class="rex-hidden" />
-            <ui:Vector4Field name="vector-value" label="Value" class="rex-hidden" />
-            <uie:ObjectField name="texture-value" label="Value" class="rex-hidden" />
+            <uie:ColorField name="color-value" label="Value" />
+            <ui:FloatField name="float-value" label="Value" />
+            <ui:Vector4Field name="vector-value" label="Value" />
+            <uie:ObjectField name="texture-value" label="Value" />
         </ui:VisualElement>
 
         <!-- Materials Section -->

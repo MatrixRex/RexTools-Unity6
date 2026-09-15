@@ -13,9 +13,12 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
 
         private VisualTreeAsset tabTemplate;
         private VisualTreeAsset groupTemplate;
+        private MaterialEditorPreset currentPreset;
 
         public EditorUI(VisualElement container, MaterialEditorPreset preset)
         {
+            currentPreset = preset;
+
             // Load Tab UXML
             string tabPath = "Editor/Batch Material Editor/Tabs/Editor/EditorTab.uxml";
             string fullTabPath = "Assets/" + tabPath;
@@ -53,7 +56,15 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
         }
 
         // Factory function for dynamic elements
-        public VisualElement CreateGroupElement(PropertyGroup group, System.Action onDuplicate, System.Action onDelete, System.Action<PropertyGroup> onApplyValue, System.Action onAddMaterial, System.Action<System.Collections.Generic.List<Material>> onDropMaterials, System.Action refreshRoot)
+        public VisualElement CreateGroupElement(
+            PropertyGroup group, 
+            System.Action onDuplicate, 
+            System.Action onDelete, 
+            System.Action<PropertyGroup> onApplyValue, 
+            System.Action onAddMaterial, 
+            System.Action<System.Collections.Generic.List<Material>> onDropMaterials, 
+            System.Action refreshRoot,
+            System.Action onGroupDataChanged = null)
         {
             if (groupTemplate == null) return new Label("Group template missing");
 
@@ -61,13 +72,17 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
             
             var nameField = box.Q<TextField>("group-name");
             nameField.value = group.groupName;
-            nameField.RegisterValueChangedCallback(evt => group.groupName = evt.newValue);
+            nameField.RegisterValueChangedCallback(evt => {
+                group.groupName = evt.newValue;
+                onGroupDataChanged?.Invoke();
+            });
 
             box.Q<Button>("btn-duplicate").clicked += onDuplicate;
             box.Q<Button>("btn-delete").clicked += onDelete;
 
             var propTypeField = box.Q<EnumField>("prop-type");
             propTypeField.Init(group.propertyType);
+            propTypeField.value = group.propertyType;
             
             var colorField = box.Q<ColorField>("color-value");
             var floatField = box.Q<FloatField>("float-value");
@@ -97,10 +112,20 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
 
             System.Action refreshMatListUI = null;
             System.Action updateVisibility = () => {
-                colorField.EnableInClassList("rex-hidden", group.propertyType != MatPropType.Color);
-                floatField.EnableInClassList("rex-hidden", group.propertyType != MatPropType.Float);
-                vectorField.EnableInClassList("rex-hidden", group.propertyType != MatPropType.Vector);
-                texField.EnableInClassList("rex-hidden", group.propertyType != MatPropType.Texture);
+                bool isColor = group.propertyType == MatPropType.Color;
+                bool isFloat = group.propertyType == MatPropType.Float;
+                bool isVector = group.propertyType == MatPropType.Vector;
+                bool isTex = group.propertyType == MatPropType.Texture;
+
+                colorField.style.display = isColor ? DisplayStyle.Flex : DisplayStyle.None;
+                floatField.style.display = isFloat ? DisplayStyle.Flex : DisplayStyle.None;
+                vectorField.style.display = isVector ? DisplayStyle.Flex : DisplayStyle.None;
+                texField.style.display = isTex ? DisplayStyle.Flex : DisplayStyle.None;
+
+                colorField.EnableInClassList("rex-hidden", !isColor);
+                floatField.EnableInClassList("rex-hidden", !isFloat);
+                vectorField.EnableInClassList("rex-hidden", !isVector);
+                texField.EnableInClassList("rex-hidden", !isTex);
             };
 
             matSection.RegisterCallback<DragUpdatedEvent>(evt => {
@@ -139,9 +164,13 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
             });
 
             propTypeField.RegisterValueChangedCallback(evt => { 
-                group.propertyType = (MatPropType)evt.newValue; 
-                updateVisibility(); 
-                refreshMatListUI?.Invoke(); 
+                if (evt.newValue != null)
+                {
+                    group.propertyType = (MatPropType)evt.newValue; 
+                    updateVisibility(); 
+                    refreshMatListUI?.Invoke(); 
+                    onGroupDataChanged?.Invoke();
+                }
             });
 
             colorField.RegisterValueChangedCallback(evt => { group.colorVal = evt.newValue; onApplyValue?.Invoke(group); });
@@ -160,6 +189,37 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
                     
                     var errIcon = new VisualElement { style = { width = 16, height = 16, marginLeft = 4, marginRight = 4, display = DisplayStyle.None, backgroundImage = (Texture2D)EditorGUIUtility.IconContent("console.erroricon.sml").image } };
                     
+                    var copyToAllBtn = new Button(() => {
+                        string targetProp = group.materials[index].propertyName;
+                        if (string.IsNullOrEmpty(targetProp) || targetProp == "None") return;
+
+                        bool anyCopied = false;
+                        for (int j = 0; j < group.materials.Count; j++)
+                        {
+                            if (j == index) continue;
+                            var otherMat = group.materials[j].material;
+                            if (otherMat != null && otherMat.shader != null)
+                            {
+                                var props = BatchMaterialEditorHelpers.GetShaderProperties(otherMat.shader, group.propertyType);
+                                if (props.Names.Contains(targetProp))
+                                {
+                                    group.materials[j].propertyName = targetProp;
+                                    anyCopied = true;
+                                }
+                            }
+                        }
+
+                        if (anyCopied)
+                        {
+                            if (currentPreset != null) EditorUtility.SetDirty(currentPreset);
+                            refreshMatListUI();
+                        }
+                    }) { tooltip = "Copy property to all other materials in group (if found)" };
+                    copyToAllBtn.AddToClassList("rex-icon-button");
+                    var copyIcon = new VisualElement();
+                    copyIcon.AddToClassList("rex-icon-copy");
+                    copyToAllBtn.Add(copyIcon);
+
                     var rmvBtn = new Button(() => { group.materials.RemoveAt(index); refreshMatListUI(); }) { tooltip = "Remove Material" };
                     rmvBtn.AddToClassList("rex-icon-button");
                     var rmvIcon = new VisualElement();
@@ -211,7 +271,7 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
                     refreshDropdown();
                     checkError();
 
-                    row.Add(matField); row.Add(propNameFieldContainer); row.Add(errIcon); row.Add(rmvBtn);
+                    row.Add(matField); row.Add(propNameFieldContainer); row.Add(errIcon); row.Add(copyToAllBtn); row.Add(rmvBtn);
                     matList.Add(row);
                 }
             };

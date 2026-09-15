@@ -9,8 +9,7 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
     {
         private EditorUI ui;
         private BatchMaterialEditorWindow window;
-        private int cachedGroupCount = 0;
-        private string cachedFirstGroupName = "";
+        private int cachedPresetHash = 0;
 
         public EditorTab(BatchMaterialEditorWindow window, VisualElement container)
         {
@@ -32,18 +31,48 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
 
         public void OnInspectorUpdate()
         {
-            // Detect if the preset data was changed (e.g. by applying a Unity Preset)
+            // Detect if the preset data was changed externally (e.g. by applying a Unity Preset)
             if (window.EditorPreset != null)
             {
-                if (window.PropertyGroups.Count != cachedGroupCount || 
-                    (window.PropertyGroups.Count > 0 && window.PropertyGroups[0].groupName != cachedFirstGroupName))
+                // Never rebuild UI while user is actively focused on an input inside the groups list
+                if (IsUserEditing()) return;
+
+                int currentHash = GetPresetStateHash();
+                if (currentHash != cachedPresetHash)
                 {
-                    cachedGroupCount = window.PropertyGroups.Count;
-                    if (cachedGroupCount > 0) cachedFirstGroupName = window.PropertyGroups[0].groupName;
-                    
+                    cachedPresetHash = currentHash;
                     RefreshGroupsUI();
                 }
             }
+        }
+
+        private bool IsUserEditing()
+        {
+            if (ui?.GroupsList == null) return false;
+            var focused = ui.GroupsList.panel?.focusController?.focusedElement as VisualElement;
+            while (focused != null)
+            {
+                if (focused == ui.GroupsList) return true;
+                focused = focused.parent;
+            }
+            return false;
+        }
+
+        private int GetPresetStateHash()
+        {
+            if (window.PropertyGroups == null) return 0;
+            int hash = window.PropertyGroups.Count;
+            for (int i = 0; i < window.PropertyGroups.Count; i++)
+            {
+                var g = window.PropertyGroups[i];
+                if (g != null)
+                {
+                    hash = hash * 31 + (g.groupName != null ? g.groupName.GetHashCode() : 0);
+                    hash = hash * 31 + (int)g.propertyType;
+                    hash = hash * 31 + g.materials.Count;
+                }
+            }
+            return hash;
         }
 
         public void RefreshGroupsUI()
@@ -51,8 +80,7 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
             ui.GroupsList.Clear();
             if (window.PropertyGroups == null) return;
 
-            cachedGroupCount = window.PropertyGroups.Count;
-            if (cachedGroupCount > 0) cachedFirstGroupName = window.PropertyGroups[0].groupName;
+            cachedPresetHash = GetPresetStateHash();
 
             foreach (var group in window.PropertyGroups)
             {
@@ -79,6 +107,7 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
                         string lastPropName = "_BaseColor";
                         if (group.materials.Count > 0) lastPropName = group.materials[group.materials.Count - 1].propertyName;
                         group.materials.Add(new MaterialEntry() { propertyName = lastPropName });
+                        cachedPresetHash = GetPresetStateHash();
                         EditorUtility.SetDirty(window.EditorPreset);
                     },
                     onDropMaterials: (List<Material> droppedMats) => {
@@ -89,9 +118,14 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
                                 group.materials.Add(new MaterialEntry() { material = mat, propertyName = lastPropName });
                             }
                         }
+                        cachedPresetHash = GetPresetStateHash();
                         EditorUtility.SetDirty(window.EditorPreset);
                     },
-                    refreshRoot: () => RefreshGroupsUI()
+                    refreshRoot: () => RefreshGroupsUI(),
+                    onGroupDataChanged: () => {
+                        cachedPresetHash = GetPresetStateHash();
+                        if (window.EditorPreset != null) EditorUtility.SetDirty(window.EditorPreset);
+                    }
                 );
                 ui.GroupsList.Add(groupElement);
             }

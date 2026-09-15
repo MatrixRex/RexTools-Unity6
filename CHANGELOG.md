@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Batch Material Editor: Added 'Copy to All' icon button beside the remove button on material rows in the Editor tab to copy the selected affected property field to all other materials in the PropertyGroup (if supported by their shaders).
 - Core: Added reusable `RexMaterialList` component (`RexTools.Editor.Core`) featuring header action buttons ("GET SELECTION", "CLEAR", "ALL", "NONE"), item count badges, drag-and-drop support for Materials, GameObjects, Prefabs, and Folders (with recursive renderer shared material extraction), item selection toggles, pingable material names, and individual deletion.
 - Batch Material Editor: Reused `RexMaterialList` in the Scanner tab with multi-select support, allowing users to drag and drop Prefabs, 3D models, folders, or materials directly to extract all materials and create PropertyGroups.
 - Core: Added reusable `RexShaderField` component supporting both Shader and Material drag-and-drop, automatically extracting `mat.shader` when a Material is assigned.
@@ -22,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Batch Material Processor: Refactored material list area to use the modular `RexMaterialList` component, gaining support for prefab and folder drag-and-drop.
 - Batch Material Processor: Renamed folder label from "Folder:" to "Texture Folder:" and aligned label widths.
+
+### Fixed
+- Batch Material Editor: Fixed PropertyGroup name field losing focus after typing a single character by preventing inspector updates from clearing the UI while editing.
+- Batch Material Editor: Fixed Property Type enum field in Editor tab not immediately activating corresponding value fields (`ColorField`, `FloatField`, `Vector4Field`, `ObjectField`) upon changing the enum in the window without needing to re-toggle in the Inspector.
 
 
 ## [0.6.1] - 2026-09-10
