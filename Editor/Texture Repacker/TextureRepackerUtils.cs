@@ -5,23 +5,31 @@ namespace RexTools.TextureRepacker.Editor
 {
     public static class TextureRepackerUtils
     {
-        private static readonly Dictionary<int, Color[]> PixelCache = new Dictionary<int, Color[]>();
+        private static readonly Dictionary<EntityId, Color[]> PixelCache = new Dictionary<EntityId, Color[]>();
 
         public static void ClearCache()
         {
             PixelCache.Clear();
         }
 
-        public static void RemoveFromCache(int instanceID)
+        public static void RemoveFromCache(EntityId entityId)
         {
-            PixelCache.Remove(instanceID);
+            PixelCache.Remove(entityId);
+        }
+
+        public static void RemoveFromCache(Texture2D tex)
+        {
+            if (tex != null)
+            {
+                PixelCache.Remove(tex.GetEntityId());
+            }
         }
 
         public static Color[] GetReadablePixels(Texture2D tex)
         {
             if (tex == null) return new Color[0];
 
-            int id = tex.GetInstanceID();
+            EntityId id = tex.GetEntityId();
             if (PixelCache.TryGetValue(id, out var cached)) return cached;
 
             Color[] pixels;

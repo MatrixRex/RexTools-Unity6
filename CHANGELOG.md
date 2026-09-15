@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Unity 6 Compatibility: Fixed obsolete API compiler errors (`CS0619`) by migrating `InstanceID` usages to Unity 6's `EntityId` system:
+  - Updated `ScenePackEditor` to use `EntityId` in `[OnOpenAsset]` and `EditorUtility.EntityIdToObject`.
+  - Updated `TextureRepackerUtils` pixel cache to `Dictionary<EntityId, Color[]>` and migrated callers (`TextureRepackerUtils`, `TexturePackSeparator`) to `tex.GetEntityId()`.
+
 
 ## [0.6.2] - 2026-09-15
 
