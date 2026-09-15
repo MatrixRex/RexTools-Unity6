@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.6.2] - 2026-09-15
+
 ### Added
 - Batch Material Editor: Added 'Copy to All' icon button beside the remove button on material rows in the Editor tab to copy the selected affected property field to all other materials in the PropertyGroup (if supported by their shaders).
 - Core: Added reusable `RexMaterialList` component (`RexTools.Editor.Core`) featuring header action buttons ("GET SELECTION", "CLEAR", "ALL", "NONE"), item count badges, drag-and-drop support for Materials, GameObjects, Prefabs, and Folders (with recursive renderer shared material extraction), item selection toggles, pingable material names, and individual deletion.

@@ -109,17 +109,27 @@ A lightweight, background-threaded Git client built directly into the Unity Edit
     10. Enter a commit message and click **COMMIT SELECTED** to stage and commit checked files, or click **DISCARD SELECTED** to discard their local changes.
 
 ### 🎨 Batch Material Processor
-A utility for bulk-assigning texture maps to multiple materials at once. It automatically finds texture files inside a directory using custom suffix matching, runs a dry-run preview, and applies the target shader and matched textures in one click.
+A utility for bulk-assigning texture maps to multiple materials at once. It automatically finds texture files inside a directory using intelligent suffix and token boundary matching, supports drag-and-drop for materials, prefabs, 3D models, and folders, allows binding textures directly or sharing maps between slots, provides a dry-run preview, and applies the target shader and matched textures in one click.
 
 *   **Usage**:
     1.  Go to `Tools > Rex Tools > Batch Material Processor`.
-    2.  Use **GET FROM SELECTION** to populate the material list from selected GameObjects in the scene or selected Material assets, or drag-and-drop them directly into the list.
-    3.  Select the target **Shader** to apply (this dynamically populates the available texture properties).
-    4.  Set the texture search **Folder** path (drag-and-drop is supported) and choose whether to search recursively.
-    5.  Go to the **Suffixes** tab to review or edit suffix matching patterns (e.g. Albedo -> `_albedo, _basecolor`).
-    6.  Click **PROCESS MATCHES** to perform a dry run. The window will switch to the **Preview** tab, showing matched texture paths for each material property.
+    2.  Populate materials via **GET SELECTION**, or drag-and-drop Materials, Prefabs, 3D Models, or Project Folders directly into the material list.
+    3.  Select the target **Shader** (drop either a Shader or a Material asset into the field to automatically extract its shader).
+    4.  Set the **Texture Folder** path (drag-and-drop is supported) and choose whether to search recursively.
+    5.  In the **Suffixes** tab, review or edit suffix patterns, toggle individual maps on/off to skip unnecessary disk searches, or use the link button to share/bind maps directly to other texture slots.
+    6.  Click **PROCESS MATCHES** to perform a dry run. The window switches to the **Preview** tab showing matched textures.
     7.  Toggle off individual properties/materials to exclude them, or select a custom override texture from the asset picker.
     8.  Click **APPLY** to set the target shader and textures on all materials.
+
+### 🧪 Batch Material Editor
+A multi-tab workstation for batch scanning, editing, replacing, and converting materials across open scenes and project assets.
+
+*   **Usage**:
+    1.  Go to `Tools > Rex Tools > Batch Material Editor`.
+    2.  **Scanner**: Drag-and-drop Prefabs, 3D Models, Folders, or Materials, or click **SCAN SCENE MATERIALS** to gather materials. Filter with checkboxes or bulk actions (**ALL** / **NONE**) and click **Create PropertyGroup from Selection** to edit them.
+    3.  **Editor**: Group materials into named PropertyGroups with synchronized property overrides (Color, Float, Vector, Texture). Use the **Copy to All** icon button to duplicate property selections across all materials in the group if supported by their shaders.
+    4.  **Replacer**: Bulk replace material assignments across scene objects and project prefabs in **Search** or **Manual** mode.
+    5.  **Converter**: Batch convert materials to a new shader with automated property mapping and preset management.
 
 ### 📦 Scene Pack
 A custom asset type that represents a grouped list of scene assets. Double-clicking a Scene Pack asset or using its custom inspector UI lets you quickly load multiple scenes into the Unity Editor at once.
