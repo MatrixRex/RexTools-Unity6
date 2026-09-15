@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -18,7 +19,7 @@ namespace RexTools.BatchMaterialProcessor.Editor
         private bool showHelp = false;
         
         private ScrollView materialsScroll;
-        private ObjectField shaderField;
+        private RexShaderField shaderField;
         private RexFolderSelector folderSelector;
         private Toggle recursiveToggle;
         
@@ -188,17 +189,17 @@ namespace RexTools.BatchMaterialProcessor.Editor
             }
 
             // Settings properties
-            shaderField = root.Q<ObjectField>("shader-field");
-            if (shaderField != null)
+            var rawShaderField = root.Q<ObjectField>("shader-field");
+            if (rawShaderField != null)
             {
-                shaderField.objectType = typeof(Shader);
-                shaderField.value = settings.targetShader;
-                shaderField.RegisterValueChangedCallback(evt => {
-                    settings.targetShader = evt.newValue as Shader;
+                shaderField = new RexShaderField(existingField: rawShaderField);
+                shaderField.SetValueWithoutNotify(settings.targetShader);
+                shaderField.OnValueChanged += shader => {
+                    settings.targetShader = shader;
                     RexProjectPrefs.SetObject("BatchMaterialProcessor", "TargetShader", settings.targetShader);
                     EditorUtility.SetDirty(settings);
                     LoadSuffixMappings();
-                });
+                };
             }
 
             var selectorContainer = root.Q<VisualElement>("folder-selector-container");
@@ -280,9 +281,9 @@ namespace RexTools.BatchMaterialProcessor.Editor
                 if (settings.matchResults == null) settings.matchResults = new List<MaterialMatchResult>();
 
                 // Sync values if settings changed via Preset selection
-                if (shaderField != null && shaderField.value != settings.targetShader)
+                if (shaderField != null && shaderField.Value != settings.targetShader)
                 {
-                    shaderField.value = settings.targetShader;
+                    shaderField.SetValueWithoutNotify(settings.targetShader);
                     LoadSuffixMappings();
                 }
                 if (folderSelector != null && folderSelector.PathValue != settings.searchFolderPath)
@@ -400,7 +401,7 @@ namespace RexTools.BatchMaterialProcessor.Editor
                 if (type != ShaderUtil.ShaderPropertyType.TexEnv) continue;
 
                 string name = ShaderUtil.GetPropertyName(settings.targetShader, i);
-                string desc = ShaderUtil.GetPropertyDescription(settings.targetShader, i);
+                string desc = RexShaderField.CleanPropertyDescription(ShaderUtil.GetPropertyDescription(settings.targetShader, i), name);
 
                 string defaultSuffixes = "";
                 string normName = name.ToLowerInvariant();
@@ -409,29 +410,41 @@ namespace RexTools.BatchMaterialProcessor.Editor
                 if (normName.Contains("albedo") || normName.Contains("basecolor") || normName.Contains("maintex") || normName.Contains("color") || normName.Contains("diffuse") ||
                     normDesc.Contains("albedo") || normDesc.Contains("base color") || normDesc.Contains("color") || normDesc.Contains("diffuse"))
                 {
-                    defaultSuffixes = "_albedo, _basecolor, _diffuse, _color, _alb, _d, albedotransparency";
+                    defaultSuffixes = "_albedo, _basecolor, _base_color, _diffuse, _diff, _color, _col, _alb, _d, albedotransparency";
                 }
                 else if (normName.Contains("bump") || normName.Contains("normal") || normDesc.Contains("normal") || normDesc.Contains("bump"))
                 {
-                    defaultSuffixes = "_normal, _n, _bump, _norm";
+                    defaultSuffixes = "_normal, _norm, _nor, _nrm, _n, _bump, _normalmap, _dx, _gl";
                 }
-                else if (normName.Contains("metallic") || normDesc.Contains("metallic"))
+                else if (normName.Contains("metallic") || normDesc.Contains("metallic") || normName.Contains("metal"))
                 {
-                    defaultSuffixes = "_metallic, _metal, _m, _met";
+                    defaultSuffixes = "_metallic, _metal, _metalness, _m, _met, _mtl, _mrao, _mask, _orma";
                 }
-                else if (normName.Contains("roughness") || normDesc.Contains("roughness"))
+                else if (normName.Contains("roughness") || normDesc.Contains("roughness") || normName.Contains("rough") || normName.Contains("gloss") || normDesc.Contains("gloss") || normName.Contains("smooth") || normDesc.Contains("smooth"))
                 {
-                    defaultSuffixes = "_roughness, _rough, _r, _rog";
+                    defaultSuffixes = "_roughness, _rough, _rgh, _r, _rog, _gloss, _glossiness, _smoothness";
                 }
                 else if (normName.Contains("occlusion") || normName.Contains("ao") || normDesc.Contains("occlusion") || normDesc.Contains("ao"))
                 {
-                    defaultSuffixes = "_occlusion, _ao, _occ, _ambientocclusion";
+                    defaultSuffixes = "_occlusion, _ao, _occ, _ambientocclusion, _ambient_occlusion, _mixed_ao, _arm";
                 }
-                else if (normName.Contains("emission") || normDesc.Contains("emission") || normDesc.Contains("emit"))
+                else if (normName.Contains("emission") || normDesc.Contains("emission") || normDesc.Contains("emit") || normName.Contains("emissive") || normDesc.Contains("emissive"))
                 {
-                    defaultSuffixes = "_emission, _emit, _e";
+                    defaultSuffixes = "_emission, _emissive, _emit, _e";
                 }
-                else if (normName.Contains("height") || normName.Contains("parallax") || normDesc.Contains("height") || normDesc.Contains("displacement") || normDesc.Contains("parallax"))
+                else if (normName.Contains("spec") || normDesc.Contains("spec"))
+                {
+                    defaultSuffixes = "_specular, _spec, _s, _specgloss";
+                }
+                else if (normName.Contains("alpha") || normName.Contains("opacity") || normName.Contains("transpar") || normDesc.Contains("alpha") || normDesc.Contains("opacity"))
+                {
+                    defaultSuffixes = "_opacity, _alpha, _transparency, _opac, _a";
+                }
+                else if (normName.Contains("mask") || normDesc.Contains("mask"))
+                {
+                    defaultSuffixes = "_mask, _maskmap, _mrao, _orma, _arm";
+                }
+                else if (normName.Contains("height") || normName.Contains("parallax") || normDesc.Contains("height") || normDesc.Contains("displacement") || normDesc.Contains("parallax") || normName.Contains("disp"))
                 {
                     defaultSuffixes = "_height, _h, _displacement, _disp, _parallax";
                 }
@@ -442,6 +455,9 @@ namespace RexTools.BatchMaterialProcessor.Editor
 
                 settings.suffixMappings.Add(new SuffixMapping
                 {
+                    isEnabled = true,
+                    isShared = false,
+                    sharedSourcePropertyName = "",
                     propertyName = name,
                     propertyDescription = desc,
                     suffixes = defaultSuffixes
@@ -465,37 +481,509 @@ namespace RexTools.BatchMaterialProcessor.Editor
                 return;
             }
 
+            var dropdownRefreshers = new List<Action>();
+
             foreach (var mapping in settings.suffixMappings)
             {
+                mapping.propertyDescription = RexShaderField.CleanPropertyDescription(mapping.propertyDescription, mapping.propertyName);
+
                 var row = new VisualElement();
                 row.AddToClassList("rex-row-cols-2");
                 row.style.marginBottom = 6;
 
-                var label = new Label($"{mapping.propertyDescription} ({mapping.propertyName})");
-                label.AddToClassList("rex-col-left");
-                label.style.fontSize = 10f;
-                row.Add(label);
+                // Left Column: [Enable Toggle] [Property Label]
+                var leftCol = new VisualElement();
+                leftCol.AddToClassList("rex-col-left");
+                leftCol.style.flexDirection = FlexDirection.Row;
+                leftCol.style.alignItems = Align.Center;
+
+                var enableToggle = new Toggle();
+                enableToggle.value = mapping.isEnabled;
+                enableToggle.style.marginRight = 6;
+                enableToggle.tooltip = "Enable or disable this map from processing";
+                leftCol.Add(enableToggle);
+
+                var propLabel = new Label($"{mapping.propertyDescription} ({mapping.propertyName})");
+                propLabel.style.fontSize = 10f;
+                propLabel.style.flexGrow = 1;
+                propLabel.style.flexShrink = 1;
+                propLabel.style.minWidth = 0;
+                leftCol.Add(propLabel);
+
+                row.Add(leftCol);
+
+                // Right Column: [Shared Toggle] [Suffixes TextField / Source Dropdown]
+                var rightCol = new VisualElement();
+                rightCol.AddToClassList("rex-col-right");
+                rightCol.style.flexDirection = FlexDirection.Row;
+                rightCol.style.alignItems = Align.Center;
+
+                var sharedBtn = new RexButton("Shared", isToggle: true, defaultActive: mapping.isShared);
+                sharedBtn.style.marginRight = 6;
+                sharedBtn.style.height = 19;
+                sharedBtn.style.fontSize = 10;
+                sharedBtn.tooltip = "Shared field: when active, gets texture from another enabled map instead of searching";
+                rightCol.Add(sharedBtn);
 
                 var txt = new TextField();
-                txt.AddToClassList("rex-col-right");
+                txt.style.flexGrow = 1;
+                txt.style.flexShrink = 1;
+                txt.style.minWidth = 0;
                 txt.value = mapping.suffixes;
                 txt.RegisterValueChangedCallback(evt => {
                     mapping.suffixes = evt.newValue;
                     EditorUtility.SetDirty(settings);
                 });
-                row.Add(txt);
+                rightCol.Add(txt);
 
+                var dropdown = new DropdownField();
+                dropdown.style.flexGrow = 1;
+                dropdown.style.flexShrink = 1;
+                dropdown.style.minWidth = 0;
+                rightCol.Add(dropdown);
+
+                void UpdateSharedVisibility()
+                {
+                    txt.style.display = mapping.isShared ? DisplayStyle.None : DisplayStyle.Flex;
+                    dropdown.style.display = mapping.isShared ? DisplayStyle.Flex : DisplayStyle.None;
+                }
+
+                void UpdateRowEnabledState()
+                {
+                    float opacity = mapping.isEnabled ? 1f : 0.45f;
+                    propLabel.style.opacity = opacity;
+                    sharedBtn.style.opacity = opacity;
+                    txt.style.opacity = opacity;
+                    dropdown.style.opacity = opacity;
+
+                    sharedBtn.SetEnabled(mapping.isEnabled);
+                    txt.SetEnabled(mapping.isEnabled);
+                    dropdown.SetEnabled(mapping.isEnabled && mapping.isShared);
+                }
+
+                void RefreshDropdownChoices()
+                {
+                    var otherFields = settings.suffixMappings
+                        .Where(m => m.isEnabled && m != mapping)
+                        .ToList();
+
+                    var choices = new List<string>();
+                    var propNameToDisplay = new Dictionary<string, string>();
+                    var displayToPropName = new Dictionary<string, string>();
+
+                    foreach (var of in otherFields)
+                    {
+                        of.propertyDescription = RexShaderField.CleanPropertyDescription(of.propertyDescription, of.propertyName);
+                        string display = $"{of.propertyDescription} ({of.propertyName})";
+                        choices.Add(display);
+                        propNameToDisplay[of.propertyName] = display;
+                        displayToPropName[display] = of.propertyName;
+                    }
+
+                    if (choices.Count == 0)
+                    {
+                        choices.Add("(No other enabled fields)");
+                        dropdown.choices = choices;
+                        dropdown.SetValueWithoutNotify("(No other enabled fields)");
+                        dropdown.SetEnabled(false);
+                    }
+                    else
+                    {
+                        dropdown.choices = choices;
+                        dropdown.SetEnabled(mapping.isEnabled && mapping.isShared);
+
+                        if (!string.IsNullOrEmpty(mapping.sharedSourcePropertyName) &&
+                            propNameToDisplay.TryGetValue(mapping.sharedSourcePropertyName, out var currentDisplay))
+                        {
+                            dropdown.SetValueWithoutNotify(currentDisplay);
+                        }
+                        else
+                        {
+                            dropdown.SetValueWithoutNotify(choices[0]);
+                            mapping.sharedSourcePropertyName = displayToPropName[choices[0]];
+                            EditorUtility.SetDirty(settings);
+                        }
+                    }
+                }
+
+                dropdown.RegisterValueChangedCallback(evt => {
+                    if (evt.newValue != null && evt.newValue != "(No other enabled fields)")
+                    {
+                        var target = settings.suffixMappings.FirstOrDefault(m => $"{m.propertyDescription} ({m.propertyName})" == evt.newValue);
+                        if (target != null)
+                        {
+                            mapping.sharedSourcePropertyName = target.propertyName;
+                            EditorUtility.SetDirty(settings);
+                        }
+                    }
+                });
+
+                sharedBtn.OnToggleChanged += active => {
+                    mapping.isShared = active;
+                    UpdateSharedVisibility();
+                    UpdateRowEnabledState();
+                    EditorUtility.SetDirty(settings);
+                    foreach (var refresher in dropdownRefreshers) refresher();
+                };
+
+                enableToggle.RegisterValueChangedCallback(evt => {
+                    mapping.isEnabled = evt.newValue;
+                    UpdateRowEnabledState();
+                    EditorUtility.SetDirty(settings);
+                    foreach (var refresher in dropdownRefreshers) refresher();
+                });
+
+                dropdownRefreshers.Add(RefreshDropdownChoices);
+
+                UpdateSharedVisibility();
+                UpdateRowEnabledState();
+
+                row.Add(rightCol);
                 suffixesScroll.Add(row);
+            }
+
+            foreach (var refresher in dropdownRefreshers)
+            {
+                refresher();
             }
         }
 
-        private string Normalize(string input)
+        private static string Normalize(string input)
         {
             if (string.IsNullOrEmpty(input)) return "";
             return input.ToLowerInvariant()
                         .Replace(" ", "")
                         .Replace("_", "")
-                        .Replace("-", "");
+                        .Replace("-", "")
+                        .Replace(".", "")
+                        .Replace("(", "")
+                        .Replace(")", "");
+        }
+
+        private static readonly Regex TokenRegex = new Regex(
+            @"\p{Lu}+(?=\p{Lu}\p{Ll})|\p{Lu}?\p{Ll}+|\p{Nd}+[kK]?|\p{Lu}+",
+            RegexOptions.Compiled);
+
+        private static List<string> Tokenize(string input)
+        {
+            var tokens = new List<string>();
+            if (string.IsNullOrEmpty(input)) return tokens;
+
+            var matches = TokenRegex.Matches(input);
+            for (int i = 0; i < matches.Count; i++)
+            {
+                var val = matches[i].Value;
+                if (!string.IsNullOrEmpty(val))
+                {
+                    tokens.Add(val);
+                }
+            }
+            return tokens;
+        }
+
+        private static bool IsNumericIndex(string token)
+        {
+            if (string.IsNullOrEmpty(token)) return false;
+            return token.Length <= 3 && token.All(char.IsDigit);
+        }
+
+        private static bool IsMetadataToken(string token)
+        {
+            if (string.IsNullOrEmpty(token)) return false;
+            string t = token.ToLowerInvariant();
+            if (t == "1k" || t == "2k" || t == "4k" || t == "8k" || t == "16k" ||
+                t == "512" || t == "1024" || t == "2048" || t == "4096" || t == "8192" ||
+                t == "uhd" || t == "hd" || t == "raw" || t.StartsWith("lod"))
+            {
+                return true;
+            }
+            if (t.Length == 4 && int.TryParse(t, out int udim) && udim >= 1001 && udim <= 1999)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        private class MaterialInfo
+        {
+            public Material material;
+            public string rawName;
+            public string normFull;
+            public string normBase; // Base name without trailing numeric index or prefix
+            public string indexToken; // e.g. "1" or "01" if present
+            public List<string> variants = new List<string>();
+        }
+
+        private static MaterialInfo ParseMaterialInfo(Material mat)
+        {
+            if (mat == null) return null;
+            string raw = mat.name.Replace(" (Instance)", "").Trim();
+            var tokens = Tokenize(raw);
+
+            var info = new MaterialInfo
+            {
+                material = mat,
+                rawName = raw,
+                normFull = Normalize(raw)
+            };
+
+            var strippedTokens = new List<string>(tokens);
+            // Strip prefixes: "m", "mi", or "mat"/"material" if more descriptive text follows
+            if (strippedTokens.Count > 1)
+            {
+                string first = strippedTokens[0].ToLowerInvariant();
+                if (first == "m" || first == "mi")
+                {
+                    strippedTokens.RemoveAt(0);
+                }
+                else if ((first == "mat" || first == "material") && strippedTokens.Count > 2)
+                {
+                    // Only strip "mat_" / "material_" if there is still a descriptive name remaining
+                    // e.g. "mat_wood_01" -> "wood", "01"
+                    // but NOT "mat_1" -> keeps "mat", "1" so "mat" remains base name
+                    strippedTokens.RemoveAt(0);
+                }
+            }
+
+            // Check trailing numeric index token (e.g. "1", "01", "2")
+            if (strippedTokens.Count > 1 && IsNumericIndex(strippedTokens[strippedTokens.Count - 1]))
+            {
+                info.indexToken = strippedTokens[strippedTokens.Count - 1];
+                var baseTokens = strippedTokens.Take(strippedTokens.Count - 1).ToList();
+                info.normBase = Normalize(string.Join("", baseTokens));
+            }
+            else
+            {
+                info.normBase = Normalize(string.Join("", strippedTokens));
+            }
+
+            var variantSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(info.normFull)) variantSet.Add(info.normFull);
+            if (!string.IsNullOrEmpty(info.normBase)) variantSet.Add(info.normBase);
+
+            string strippedAll = Normalize(string.Join("", strippedTokens));
+            if (!string.IsNullOrEmpty(strippedAll)) variantSet.Add(strippedAll);
+
+            // Strip material suffixes: _mat, _material, _m
+            string s = raw;
+            string[] matSuffixes = { "_mat", "_material", "_m", "-mat", "-material", ".mat", ".material" };
+            foreach (var suf in matSuffixes)
+            {
+                if (s.EndsWith(suf, StringComparison.OrdinalIgnoreCase))
+                {
+                    s = s.Substring(0, s.Length - suf.Length);
+                    string n = Normalize(s);
+                    if (!string.IsNullOrEmpty(n)) variantSet.Add(n);
+                    break;
+                }
+            }
+
+            info.variants = variantSet.OrderByDescending(v => v.Length).ToList();
+            return info;
+        }
+
+        private class TextureCandidate
+        {
+            public string fullPath;
+            public string filename;
+            public string normFull;
+            public string normStripped;
+            public string normStrippedWithoutMetadata;
+            public string normDir;
+            public List<string> tokens;
+            public List<string> nonMetaTokens;
+            public string indexToken; // e.g. "1" or "01" if present
+        }
+
+        private static TextureCandidate CreateTextureCandidate(string path)
+        {
+            string fn = Path.GetFileNameWithoutExtension(path);
+            string dir = "";
+            try
+            {
+                var dirInfo = new DirectoryInfo(Path.GetDirectoryName(path));
+                if (dirInfo != null) dir = dirInfo.Name;
+            }
+            catch { }
+
+            var tokens = Tokenize(fn);
+
+            // Strip common texture prefixes from tokens: "t", "tex", "texture"
+            var strippedTokens = new List<string>(tokens);
+            if (strippedTokens.Count > 1)
+            {
+                string first = strippedTokens[0].ToLowerInvariant();
+                if (first == "t" || first == "tex" || first == "texture")
+                {
+                    strippedTokens.RemoveAt(0);
+                }
+            }
+
+            var nonMetaTokens = strippedTokens.Where(t => !IsMetadataToken(t)).ToList();
+
+            // Look for a numeric index token in nonMetaTokens (middle or end)
+            string indexToken = nonMetaTokens.FirstOrDefault(t => IsNumericIndex(t));
+
+            string strippedFn = string.Join("", strippedTokens);
+            string strippedWithoutMeta = string.Join("", nonMetaTokens);
+
+            return new TextureCandidate
+            {
+                fullPath = path,
+                filename = fn,
+                normFull = Normalize(fn),
+                normStripped = Normalize(strippedFn),
+                normStrippedWithoutMetadata = Normalize(strippedWithoutMeta),
+                normDir = Normalize(dir),
+                tokens = tokens,
+                nonMetaTokens = nonMetaTokens,
+                indexToken = indexToken
+            };
+        }
+
+        private static int EvaluateTextureMatch(TextureCandidate tex, MaterialInfo matInfo, List<string> suffixes, out int matchedSuffixLength)
+        {
+            matchedSuffixLength = 0;
+            int bestCandidateScore = 0;
+
+            bool hasMatIndex = !string.IsNullOrEmpty(matInfo.indexToken);
+            bool hasTexIndex = !string.IsNullOrEmpty(tex.indexToken);
+
+            // Strict Index Rejection:
+            // If BOTH the material and texture have an explicit numeric index (e.g. mat_1 and mat_2_color),
+            // and the indexes differ, then this candidate belongs to a different material variant!
+            if (hasMatIndex && hasTexIndex && !string.Equals(matInfo.indexToken, tex.indexToken, StringComparison.OrdinalIgnoreCase))
+            {
+                return 0;
+            }
+
+            foreach (var rawSuffix in suffixes)
+            {
+                string suffix = rawSuffix.Trim();
+                if (string.IsNullOrEmpty(suffix)) continue;
+
+                string cleanSuffix = suffix.TrimStart('_', '-', '.', ' ').ToLowerInvariant();
+                string normSuffix = Normalize(suffix);
+                if (string.IsNullOrEmpty(normSuffix)) continue;
+
+                int suffixScore = 0;
+
+                // 1. Delimited match at end of filename (underscore, hyphen, dot, space)
+                if (tex.filename.EndsWith("_" + cleanSuffix, StringComparison.OrdinalIgnoreCase) ||
+                    tex.filename.EndsWith("-" + cleanSuffix, StringComparison.OrdinalIgnoreCase) ||
+                    tex.filename.EndsWith("." + cleanSuffix, StringComparison.OrdinalIgnoreCase) ||
+                    tex.filename.EndsWith(" " + cleanSuffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    suffixScore = 65 + cleanSuffix.Length * 2;
+                }
+                // 2. Last non-metadata token matches suffix (e.g. "mat_1_color", "mat1Color", "mat-1-color")
+                else if (tex.nonMetaTokens.Count > 0 &&
+                         string.Equals(tex.nonMetaTokens[tex.nonMetaTokens.Count - 1], cleanSuffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    suffixScore = 60 + cleanSuffix.Length * 2;
+                }
+                // 2b. Penultimate token matches suffix when last token is an index or metadata
+                // e.g. "mat_color_1" (index at end) or "mat_1_color_4k" (metadata at end)
+                else if (tex.tokens.Count > 1 &&
+                         string.Equals(tex.tokens[tex.tokens.Count - 2], cleanSuffix, StringComparison.OrdinalIgnoreCase) &&
+                         (IsMetadataToken(tex.tokens[tex.tokens.Count - 1]) || IsNumericIndex(tex.tokens[tex.tokens.Count - 1])))
+                {
+                    suffixScore = 58 + cleanSuffix.Length * 2;
+                }
+                // 3. Token match anywhere in tokens
+                else if (tex.tokens.Any(t => string.Equals(t, cleanSuffix, StringComparison.OrdinalIgnoreCase)))
+                {
+                    suffixScore = 40 + cleanSuffix.Length * 2;
+                }
+                // 4. Normalized suffix matching for suffixes >= 3 chars
+                else if (normSuffix.Length >= 3)
+                {
+                    if (tex.normStripped.EndsWith(normSuffix) ||
+                        (!string.IsNullOrEmpty(tex.normStrippedWithoutMetadata) && tex.normStrippedWithoutMetadata.EndsWith(normSuffix)))
+                    {
+                        suffixScore = 45 + cleanSuffix.Length * 2;
+                    }
+                    else if (tex.normStripped.Contains(normSuffix))
+                    {
+                        suffixScore = 30 + cleanSuffix.Length * 2;
+                    }
+                }
+
+                if (suffixScore == 0) continue; // Did not match this map suffix
+
+                // Material Correlation
+                int matScore = 0;
+                bool isCompoundExact = false;
+
+                // Exact compound match on full material name:
+                // e.g. "mat_1" (full = "mat1") + "color" == "mat1color"
+                if (tex.normStripped == matInfo.normFull + normSuffix ||
+                    tex.normFull == matInfo.normFull + normSuffix ||
+                    (!string.IsNullOrEmpty(tex.normStrippedWithoutMetadata) && tex.normStrippedWithoutMetadata == matInfo.normFull + normSuffix))
+                {
+                    matScore = 120;
+                    isCompoundExact = true;
+                }
+                // Exact compound match on base material name (e.g. material is "mat_1", base is "mat", texture is "mat_color"):
+                else if (!string.IsNullOrEmpty(matInfo.normBase) &&
+                         (tex.normStripped == matInfo.normBase + normSuffix ||
+                          tex.normFull == matInfo.normBase + normSuffix ||
+                          (!string.IsNullOrEmpty(tex.normStrippedWithoutMetadata) && tex.normStrippedWithoutMetadata == matInfo.normBase + normSuffix)))
+                {
+                    matScore = hasMatIndex ? 110 : 120;
+                    isCompoundExact = true;
+                }
+                // Folder pack exact match (e.g. Textures/mat_1/BaseColor.png or Textures/mat/color.png)
+                else if (!string.IsNullOrEmpty(tex.normDir) &&
+                         (tex.normDir == matInfo.normFull || (!string.IsNullOrEmpty(matInfo.normBase) && tex.normDir == matInfo.normBase)) &&
+                         (tex.normStripped == normSuffix || (!string.IsNullOrEmpty(tex.normStrippedWithoutMetadata) && tex.normStrippedWithoutMetadata == normSuffix)))
+                {
+                    matScore = 120;
+                    isCompoundExact = true;
+                }
+                else
+                {
+                    // Variant and prefix matching
+                    foreach (var matVar in matInfo.variants)
+                    {
+                        if (tex.normStripped.StartsWith(matVar) || tex.normFull.StartsWith(matVar))
+                        {
+                            matScore = Math.Max(matScore, 100);
+                        }
+                        else if (!string.IsNullOrEmpty(tex.normDir) && (tex.normDir == matVar || tex.normDir.StartsWith(matVar)))
+                        {
+                            matScore = Math.Max(matScore, 90);
+                        }
+                        else if (tex.normStripped.Contains(matVar) || tex.normFull.Contains(matVar))
+                        {
+                            matScore = Math.Max(matScore, 70);
+                        }
+                        else if (!string.IsNullOrEmpty(tex.normDir) && tex.normDir.Contains(matVar))
+                        {
+                            matScore = Math.Max(matScore, 50);
+                        }
+                    }
+                }
+
+                if (matScore == 0) continue; // No correlation to material
+
+                int score = matScore * 10 + suffixScore;
+                if (isCompoundExact) score += 500;
+
+                // Priority bonus if both material and texture share the same exact index
+                if (hasMatIndex && hasTexIndex && string.Equals(matInfo.indexToken, tex.indexToken, StringComparison.OrdinalIgnoreCase))
+                {
+                    score += 100;
+                }
+
+                if (score > bestCandidateScore)
+                {
+                    bestCandidateScore = score;
+                    matchedSuffixLength = cleanSuffix.Length;
+                }
+            }
+
+            return bestCandidateScore;
         }
 
         private void RunProcess()
@@ -513,12 +1001,17 @@ namespace RexTools.BatchMaterialProcessor.Editor
             }
 
             var searchOption = settings.recursiveSearch ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            var textureExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".psd", ".tif", ".tiff" };
+            var textureExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+                ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".psd", ".tif", ".tiff", ".exr", ".hdr", ".webp"
+            };
 
             var allTexturePaths = Directory.GetFiles(settings.searchFolderPath, "*.*", searchOption)
                 .Where(f => textureExtensions.Contains(Path.GetExtension(f)))
                 .Select(f => f.Replace("\\", "/"))
                 .ToList();
+
+            // Pre-parse candidates for fast matching across all materials
+            var candidates = allTexturePaths.Select(CreateTextureCandidate).ToList();
 
             settings.matchResults.Clear();
 
@@ -527,65 +1020,89 @@ namespace RexTools.BatchMaterialProcessor.Editor
                 if (mat == null) continue;
 
                 var result = new MaterialMatchResult { material = mat };
-                string normMatName = Normalize(mat.name);
+                var matInfo = ParseMaterialInfo(mat);
+                if (matInfo == null) continue;
 
+                // Pass 1: Search textures for enabled, non-shared mappings
                 foreach (var mapping in settings.suffixMappings)
                 {
+                    if (!mapping.isEnabled) continue;
+
                     var entry = new PropertyMatchEntry
-                      {
-                          propertyName = mapping.propertyName,
-                          propertyDescription = mapping.propertyDescription,
-                          isSelected = true
-                      };
-
-                    var suffixes = mapping.suffixes.Split(',')
-                        .Select(s => s.Trim())
-                        .Where(s => !string.IsNullOrEmpty(s))
-                        .Select(s => Normalize(s))
-                        .ToList();
-
-                    string bestMatchPath = null;
-                    int bestScore = 0;
-                    int bestLen = int.MaxValue;
-
-                    foreach (var texPath in allTexturePaths)
                     {
-                        string texFilename = Path.GetFileNameWithoutExtension(texPath);
-                        string normTexName = Normalize(texFilename);
+                        propertyName = mapping.propertyName,
+                        propertyDescription = RexShaderField.CleanPropertyDescription(mapping.propertyDescription, mapping.propertyName),
+                        isSelected = true
+                    };
 
-                        if (!normTexName.Contains(normMatName)) continue;
+                    if (!mapping.isShared)
+                    {
+                        var suffixes = mapping.suffixes.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(s => s.Trim())
+                            .Where(s => !string.IsNullOrEmpty(s))
+                            .ToList();
 
-                        foreach (var suffix in suffixes)
+                        string bestMatchPath = null;
+                        int bestScore = 0;
+                        int bestSuffixLen = 0;
+                        int bestFileLen = int.MaxValue;
+
+                        foreach (var candidate in candidates)
                         {
-                            if (normTexName.Contains(suffix))
-                            {
-                                int score = 1;
-                                if (normTexName.EndsWith(suffix))
-                                {
-                                    score = normTexName.StartsWith(normMatName) ? 3 : 2;
-                                }
+                            int score = EvaluateTextureMatch(candidate, matInfo, suffixes, out int matchedSuffixLen);
+                            if (score <= 0) continue;
 
-                                if (score > bestScore)
+                            if (score > bestScore)
+                            {
+                                bestScore = score;
+                                bestMatchPath = candidate.fullPath;
+                                bestSuffixLen = matchedSuffixLen;
+                                bestFileLen = candidate.filename.Length;
+                            }
+                            else if (score == bestScore)
+                            {
+                                // Prefer longer matching suffix (e.g. "_basecolor" over "_col")
+                                if (matchedSuffixLen > bestSuffixLen)
                                 {
                                     bestScore = score;
-                                    bestMatchPath = texPath;
-                                    bestLen = texFilename.Length;
+                                    bestMatchPath = candidate.fullPath;
+                                    bestSuffixLen = matchedSuffixLen;
+                                    bestFileLen = candidate.filename.Length;
                                 }
-                                else if (score == bestScore && texFilename.Length < bestLen)
+                                // Prefer shorter filename (avoids "_copy" or backup files)
+                                else if (matchedSuffixLen == bestSuffixLen && candidate.filename.Length < bestFileLen)
                                 {
-                                    bestMatchPath = texPath;
-                                    bestLen = texFilename.Length;
+                                    bestMatchPath = candidate.fullPath;
+                                    bestFileLen = candidate.filename.Length;
                                 }
                             }
                         }
-                    }
 
-                    if (!string.IsNullOrEmpty(bestMatchPath))
-                    {
-                        entry.matchedTexture = AssetDatabase.LoadAssetAtPath<Texture>(bestMatchPath);
+                        if (!string.IsNullOrEmpty(bestMatchPath))
+                        {
+                            entry.matchedTexture = AssetDatabase.LoadAssetAtPath<Texture>(bestMatchPath);
+                        }
                     }
 
                     result.propertyMatches.Add(entry);
+                }
+
+                // Pass 2: Resolve shared mappings from their bound target property
+                foreach (var mapping in settings.suffixMappings)
+                {
+                    if (!mapping.isEnabled || !mapping.isShared) continue;
+
+                    var entry = result.propertyMatches.FirstOrDefault(p => p.propertyName == mapping.propertyName);
+                    if (entry == null) continue;
+
+                    if (!string.IsNullOrEmpty(mapping.sharedSourcePropertyName))
+                    {
+                        var targetEntry = result.propertyMatches.FirstOrDefault(p => p.propertyName == mapping.sharedSourcePropertyName);
+                        if (targetEntry != null)
+                        {
+                            entry.matchedTexture = targetEntry.overrideTexture != null ? targetEntry.overrideTexture : targetEntry.matchedTexture;
+                        }
+                    }
                 }
 
                 settings.matchResults.Add(result);
@@ -641,6 +1158,7 @@ namespace RexTools.BatchMaterialProcessor.Editor
                     });
                     leftCol.Add(toggle);
 
+                    match.propertyDescription = RexShaderField.CleanPropertyDescription(match.propertyDescription, match.propertyName);
                     var propLabel = new Label($"{match.propertyDescription} ({match.propertyName})");
                     propLabel.style.fontSize = 9f;
                     propLabel.style.flexGrow = 1;

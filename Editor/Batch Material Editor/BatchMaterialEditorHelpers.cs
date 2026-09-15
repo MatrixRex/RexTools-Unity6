@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using RexTools.Editor.Core;
 
 namespace RexTools.BatchMaterialEditor.Editor
 {
@@ -23,7 +24,7 @@ namespace RexTools.BatchMaterialEditor.Editor
                 if (filterType.HasValue && filterType.Value != type) continue;
 
                 string name = ShaderUtil.GetPropertyName(shader, i);
-                string desc = ShaderUtil.GetPropertyDescription(shader, i);
+                string desc = RexShaderField.CleanPropertyDescription(ShaderUtil.GetPropertyDescription(shader, i), name);
                 
                 names.Add(name);
                 displayNames.Add($"{desc} ({name})");

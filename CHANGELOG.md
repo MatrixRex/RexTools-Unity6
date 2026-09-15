@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Core: Added reusable `RexShaderField` component supporting both Shader and Material drag-and-drop, automatically extracting `mat.shader` when a Material is assigned.
+- Batch Material Processor: Integrated `RexShaderField` so users can drop Material assets directly into the Shader field.
+- Batch Material Processor: Added enable toggles in front of each map row in Suffix Rules to skip unneeded texture searches during processing.
+- Batch Material Processor: Added shared field toggle buttons with dynamic dropdown selectors allowing maps to bind directly to other enabled map textures instead of searching disk.
+- Core / Batch Material Processor: Added shader property description cleaning (`RexShaderField.CleanPropertyDescription`) to automatically strip custom drawer directives, foldouts, and bracketed tags (e.g. `[FOLDOUT(...)]`, `[_CELPRIMARYMODE_STEPS]`) and display clean, human-readable map names.
+- Batch Material Processor: Overhauled texture matching engine with intelligent material prefix/suffix variant stripping (`M_`, `MAT_`, `MI_`, `_mat`, etc.), texture prefix stripping (`T_`, `TEX_`), token boundary detection for short single-letter suffixes (`_d`, `_n`, `_m`, `_r`, `_ao`) preventing false word endings, resolution/UDIM metadata stripping (`1k`, `2k`, `4k`, `1024`, `2048`, `4096`, `1001`), folder pack matching (`Folder/BaseColor.png`), and prioritized compound exact scoring.
+- Batch Material Processor: Added universal divider and token boundary support (handling underscores `_`, hyphens `-`, dots `.`, spaces, CamelCase, and number transitions like `mat1color`) along with smart numeric index matching (`mat_1` matches `mat_1_color` as exact compound, gracefully matches `mat_color`, and rejects mismatching indexes like `mat_2_color`).
+- Batch Material Processor: Expanded default texture suffix rules to support Specular (`_specular, _spec, _s, _specgloss`), Opacity/Alpha (`_opacity, _alpha, _transparency, _opac, _a`), and ARM packed maps (`_arm`). Expanded supported texture formats to include `.hdr`, `.exr`, `.webp`, `.psd`, `.tif`, and `.tiff`.
+
+### Changed
+- Batch Material Processor: Renamed folder label from "Folder:" to "Texture Folder:" and aligned label widths.
+
 
 ## [0.6.1] - 2026-09-10
 

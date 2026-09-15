@@ -6,6 +6,9 @@ namespace RexTools.BatchMaterialProcessor.Editor
     [System.Serializable]
     public class SuffixMapping
     {
+        public bool isEnabled = true;
+        public bool isShared = false;
+        public string sharedSourcePropertyName = "";
         public string propertyName;
         public string propertyDescription;
         public string suffixes; // Comma-separated

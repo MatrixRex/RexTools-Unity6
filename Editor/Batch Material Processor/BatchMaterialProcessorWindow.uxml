@@ -13,11 +13,11 @@
                 <ui:VisualElement name="preset-btn-container" />
             </ui:VisualElement>
             <ui:VisualElement class="rex-row">
-                <ui:Label text="Shader:" style="width: 55px;" />
+                <ui:Label text="Shader:" style="width: 95px;" />
                 <uie:ObjectField name="shader-field" class="rex-field-flex" />
             </ui:VisualElement>
             <ui:VisualElement class="rex-row">
-                <ui:Label text="Folder:" style="width: 55px;" />
+                <ui:Label text="Texture Folder:" style="width: 95px;" />
                 <ui:VisualElement name="folder-selector-container" class="rex-field-flex" />
             </ui:VisualElement>
             <ui:Toggle name="recursive-toggle" label="Recursive Search" style="margin-bottom: 0px;" />
