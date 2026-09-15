@@ -1,5 +1,6 @@
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
+using RexTools.Editor.Core;
 
 namespace RexTools.BatchMaterialEditor.Editor.Tabs
 {
@@ -8,7 +9,7 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
         public VisualElement Root { get; private set; }
         public Button BtnScan { get; private set; }
         public Button BtnCreateGroupFromSelection { get; private set; }
-        public ScrollView ScannerList { get; private set; }
+        public RexMaterialList MaterialList { get; private set; }
         public Label InfoLabel { get; private set; }
 
         public ScannerUI(VisualElement container)
@@ -29,8 +30,22 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
                 Root = visualTree.CloneTree().Q<VisualElement>("scanner-tab-root");
                 BtnScan = Root.Q<Button>("btn-scan");
                 BtnCreateGroupFromSelection = Root.Q<Button>("btn-create-group");
-                ScannerList = Root.Q<ScrollView>("scanner-list");
                 InfoLabel = Root.Q<Label>("scanner-info");
+
+                var listContainer = Root.Q<VisualElement>("material-list-container");
+                MaterialList = new RexMaterialList("SCANNED & DROPPED MATERIALS", enableSelection: true)
+                {
+                    EmptyText = "Drop prefabs or materials here, or click SCAN SCENE MATERIALS"
+                };
+
+                if (listContainer != null)
+                {
+                    listContainer.Add(MaterialList);
+                }
+                else
+                {
+                    Root.Add(MaterialList);
+                }
             }
             else
             {
@@ -38,8 +53,9 @@ namespace RexTools.BatchMaterialEditor.Editor.Tabs
                 Root.Add(new Label("Could not load ScannerTab.uxml"));
                 BtnScan = new Button();
                 BtnCreateGroupFromSelection = new Button();
-                ScannerList = new ScrollView();
                 InfoLabel = new Label();
+                MaterialList = new RexMaterialList("SCANNED & DROPPED MATERIALS", enableSelection: true);
+                Root.Add(MaterialList);
             }
 
             container.Add(Root);

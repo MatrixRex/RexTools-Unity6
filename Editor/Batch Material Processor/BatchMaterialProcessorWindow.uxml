@@ -23,17 +23,8 @@
             <ui:Toggle name="recursive-toggle" label="Recursive Search" style="margin-bottom: 0px;" />
         </ui:VisualElement>
 
-        <!-- Materials Box -->
-        <ui:VisualElement class="rex-box" style="height: 140px; flex-shrink: 0; margin-bottom: 8px; flex-direction: column;">
-            <ui:VisualElement class="rex-row" style="justify-content: space-between;">
-                <ui:Label text="MATERIALS TO PROCESS" class="rex-section-label" style="margin-bottom: 0px;" />
-                <ui:VisualElement style="flex-direction: row;">
-                    <ui:Button name="btn-get-selection" text="GET SELECTION" class="rex-button-small" style="margin-right: 5px; font-size: 9px;" />
-                    <ui:Button name="btn-clear-mats" text="CLEAR" class="rex-button-small" style="font-size: 9px;" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:ScrollView name="materials-scroll" class="rex-result-list" style="flex-grow: 1; margin-top: 4px; border-width: 1px; border-color: #222; background-color: rgba(0,0,0,0.2);" />
-        </ui:VisualElement>
+        <!-- Materials List Container -->
+        <ui:VisualElement name="material-list-container" style="height: 140px; flex-shrink: 0; margin-bottom: 8px;" />
 
         <!-- Suffixes/Preview Tabs Panel -->
         <ui:VisualElement style="flex-grow: 1; flex-shrink: 1; flex-direction: column; margin-bottom: 4px;">

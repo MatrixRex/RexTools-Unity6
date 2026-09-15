@@ -17,8 +17,7 @@ namespace RexTools.BatchMaterialProcessor.Editor
         
         private RexHelpBox helpBox;
         private bool showHelp = false;
-        
-        private ScrollView materialsScroll;
+        private RexMaterialList materialList;
         private RexShaderField shaderField;
         private RexFolderSelector folderSelector;
         private Toggle recursiveToggle;
@@ -143,49 +142,21 @@ namespace RexTools.BatchMaterialProcessor.Editor
             }
 
             // Material list
-            materialsScroll = root.Q<ScrollView>("materials-scroll");
-            var btnGetSelection = root.Q<Button>("btn-get-selection");
-            if (btnGetSelection != null) btnGetSelection.clicked += GetSelection;
-            var btnClearMats = root.Q<Button>("btn-clear-mats");
-            if (btnClearMats != null)
+            var listContainer = root.Q<VisualElement>("material-list-container");
+            if (listContainer != null)
             {
-                btnClearMats.clicked += () => {
-                    settings.materials.Clear();
-                    settings.matchResults.Clear();
+                materialList = new RexMaterialList("MATERIALS TO PROCESS")
+                {
+                    EmptyText = "Drag materials or prefabs here, or click GET SELECTION"
+                };
+                materialList.SetMaterials(settings.materials);
+                materialList.OnMaterialsChanged += () => {
+                    settings.materials = materialList.Materials;
+                    settings.matchResults.RemoveAll(r => !settings.materials.Contains(r.material));
                     EditorUtility.SetDirty(settings);
-                    RefreshMaterialsUI();
                     RefreshPreviewTab();
                 };
-            }
-
-            // Drag and drop to materials list
-            if (materialsScroll != null)
-            {
-                materialsScroll.RegisterCallback<DragUpdatedEvent>(e => DragAndDrop.visualMode = DragAndDropVisualMode.Copy);
-                materialsScroll.RegisterCallback<DragPerformEvent>(e => {
-                    DragAndDrop.AcceptDrag();
-                    foreach (var obj in DragAndDrop.objectReferences)
-                    {
-                        if (obj is Material mat && !settings.materials.Contains(mat))
-                        {
-                            settings.materials.Add(mat);
-                        }
-                        else if (obj is GameObject go)
-                        {
-                            var renderers = go.GetComponentsInChildren<Renderer>(true);
-                            foreach (var r in renderers)
-                            {
-                                foreach (var sm in r.sharedMaterials)
-                                {
-                                    if (sm != null && !settings.materials.Contains(sm))
-                                        settings.materials.Add(sm);
-                                }
-                            }
-                        }
-                    }
-                    EditorUtility.SetDirty(settings);
-                    RefreshMaterialsUI();
-                });
+                listContainer.Add(materialList);
             }
 
             // Settings properties
@@ -257,7 +228,6 @@ namespace RexTools.BatchMaterialProcessor.Editor
             }
 
             // Initial Draws
-            RefreshMaterialsUI();
             if (settings.targetShader != null && settings.suffixMappings.Count == 0)
             {
                 LoadSuffixMappings();
@@ -294,6 +264,10 @@ namespace RexTools.BatchMaterialProcessor.Editor
                 {
                     recursiveToggle.value = settings.recursiveSearch;
                 }
+                if (materialList != null && !settings.materials.SequenceEqual(materialList.Materials))
+                {
+                    materialList.SetMaterials(settings.materials);
+                }
             }
         }
 
@@ -305,83 +279,6 @@ namespace RexTools.BatchMaterialProcessor.Editor
             tabGroup?.SetSelectedTabWithoutNotify(toSuffixes ? 0 : 1);
         }
 
-        private void GetSelection()
-        {
-            foreach (var obj in Selection.objects)
-            {
-                if (obj is Material mat && !settings.materials.Contains(mat))
-                {
-                    settings.materials.Add(mat);
-                }
-            }
-
-            foreach (var go in Selection.gameObjects)
-            {
-                var renderers = go.GetComponentsInChildren<Renderer>(true);
-                foreach (var r in renderers)
-                {
-                    foreach (var sm in r.sharedMaterials)
-                    {
-                        if (sm != null && !settings.materials.Contains(sm))
-                            settings.materials.Add(sm);
-                    }
-                }
-            }
-
-            EditorUtility.SetDirty(settings);
-            RefreshMaterialsUI();
-        }
-
-        private void RefreshMaterialsUI()
-        {
-            if (materialsScroll == null) return;
-            if (settings == null || settings.materials == null) return;
-
-            materialsScroll.Clear();
-            if (settings.materials.Count == 0)
-            {
-                var label = new Label("Drag materials here or click GET FROM SELECTION");
-                label.style.color = new Color(0.5f, 0.5f, 0.5f);
-                label.style.fontSize = 10f;
-                label.style.unityTextAlign = TextAnchor.MiddleCenter;
-                label.style.marginTop = 10f;
-                materialsScroll.Add(label);
-                return;
-            }
-
-            for (int i = 0; i < settings.materials.Count; i++)
-            {
-                var mat = settings.materials[i];
-                if (mat == null) continue;
-
-                var row = new VisualElement();
-                row.AddToClassList("rex-result-item");
-
-                var matLabel = new Label(mat.name);
-                matLabel.style.fontSize = 10f;
-                matLabel.style.flexGrow = 1;
-                matLabel.style.flexShrink = 1;
-                matLabel.style.minWidth = 0;
-                row.Add(matLabel);
-
-                var deleteBtn = new Button(() => {
-                    settings.materials.Remove(mat);
-                    settings.matchResults.RemoveAll(r => r.material == mat);
-                    EditorUtility.SetDirty(settings);
-                    RefreshMaterialsUI();
-                    RefreshPreviewTab();
-                });
-                deleteBtn.AddToClassList("rex-result-delete-btn");
-                deleteBtn.tooltip = "Remove from list";
-
-                var trashIcon = new VisualElement();
-                trashIcon.AddToClassList("rex-result-delete-icon");
-                deleteBtn.Add(trashIcon);
-                row.Add(deleteBtn);
-
-                materialsScroll.Add(row);
-            }
-        }
 
         private void LoadSuffixMappings()
         {

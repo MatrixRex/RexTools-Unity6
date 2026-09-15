@@ -155,8 +155,9 @@ namespace RexTools.BatchMaterialEditor.Editor
             {
                 case 0: // Scanner
                     helpLines = new string[] {
-                        "Extracts all unique materials used in the opened scenes",
-                        "Send selected materials directly to the Editor or Replace tabs."
+                        "Scan open scenes or drop prefabs/materials to extract all unique materials.",
+                        "Select materials and click 'Create PropertyGroup from Selection' to batch edit them in the Editor tab.",
+                        "Click any material name to ping it in the project, or remove materials with the trash button."
                     };
                     break;
                 case 1: // Editor

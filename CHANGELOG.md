@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Core: Added reusable `RexMaterialList` component (`RexTools.Editor.Core`) featuring header action buttons ("GET SELECTION", "CLEAR", "ALL", "NONE"), item count badges, drag-and-drop support for Materials, GameObjects, Prefabs, and Folders (with recursive renderer shared material extraction), item selection toggles, pingable material names, and individual deletion.
+- Batch Material Editor: Reused `RexMaterialList` in the Scanner tab with multi-select support, allowing users to drag and drop Prefabs, 3D models, folders, or materials directly to extract all materials and create PropertyGroups.
 - Core: Added reusable `RexShaderField` component supporting both Shader and Material drag-and-drop, automatically extracting `mat.shader` when a Material is assigned.
 - Batch Material Processor: Integrated `RexShaderField` so users can drop Material assets directly into the Shader field.
 - Batch Material Processor: Added enable toggles in front of each map row in Suffix Rules to skip unneeded texture searches during processing.
@@ -18,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Batch Material Processor: Expanded default texture suffix rules to support Specular (`_specular, _spec, _s, _specgloss`), Opacity/Alpha (`_opacity, _alpha, _transparency, _opac, _a`), and ARM packed maps (`_arm`). Expanded supported texture formats to include `.hdr`, `.exr`, `.webp`, `.psd`, `.tif`, and `.tiff`.
 
 ### Changed
+- Batch Material Processor: Refactored material list area to use the modular `RexMaterialList` component, gaining support for prefab and folder drag-and-drop.
 - Batch Material Processor: Renamed folder label from "Folder:" to "Texture Folder:" and aligned label widths.
 
 

@@ -884,3 +884,97 @@
 .rex-list-property-field {
     padding-left: 15px;
 }
+
+/* ========================================================================= */
+/* RexMaterialList                                                           */
+/* ========================================================================= */
+.rex-material-list {
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.rex-material-list__header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+}
+
+.rex-material-list__title-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.rex-material-list__count-badge {
+    font-size: 10px;
+    color: #888;
+    margin-left: 5px;
+}
+
+.rex-material-list__actions {
+    flex-direction: row;
+    align-items: center;
+}
+
+.rex-material-list__scroll {
+    flex-grow: 1;
+    border-width: 1px;
+    border-color: #222;
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+}
+
+.rex-material-list--dragging {
+    border-color: #4D99FF;
+    background-color: rgba(77, 153, 255, 0.05);
+}
+
+.rex-material-list__item {
+    flex-direction: row;
+    align-items: center;
+    padding-left: 8px;
+    padding-right: 4px;
+    height: 26px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(0, 0, 0, 0.15);
+}
+
+.rex-material-list__item:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.rex-material-list__item-toggle {
+    margin-right: 4px;
+    margin-left: 0;
+    padding: 0;
+}
+
+.rex-material-list__item-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.rex-material-list__item-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 11px;
+    color: #CCC;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    background-color: transparent;
+    border-width: 0;
+    padding: 0;
+    margin: 0;
+    cursor: link;
+}
+
+.rex-material-list__item-name:hover {
+    color: #FFF;
+}
