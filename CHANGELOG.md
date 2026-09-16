@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Git Integration: Added branch switching and branch creation features.
+- Git Integration: Added interactive branch picker button on the Repository Status header (`🌿 <branch> ▼`) with a popup menu listing all local and remote branches for instant checkout, plus quick access to branch creation.
+- Git Integration: Added modal dialog `GitCreateBranchWindow` (`GitCreateBranchWindow.cs` & `.uxml`) with real-time Git ref-format validation, base branch dropdown, and optional immediate checkout.
+- Git Integration: Added dedicated "Branches" tab (`Changes`, `History`, `Branches`) in `GitIntegrationWindow` with real-time search filtering, local branch badges (Current, Upstream, Unpublished), switch buttons, safe branch deletion with unmerged warnings, and remote tracking branch checkout.
+- Git Integration: Added right-click context menu on `GitToolbarExtender` playmode toolbar indicator for fast branch switching and branch creation without opening the main window.
+- Git Integration: Added `GitRunner.GetLocalBranchesDetailedAsync()`, `GitRunner.GetRemoteBranchesAsync()`, `GitRunner.SwitchBranchAsync()`, `GitRunner.CreateBranchAsync()`, `GitRunner.DeleteBranchAsync()`, and `GitRunner.ValidateBranchName()`.
 - Git Integration: Enabled new branch pushing by detecting when a local branch has no upstream tracking branch on the remote, prompting a confirmation dialog to publish and track the branch (`git push --set-upstream <remote> <branch>`), and providing a fallback prompt if a standard push fails with a missing upstream error.
 - Git Integration: Added `GitRunner.HasUpstreamBranchAsync()`, `GitRunner.GetRemotesAsync()`, and `GitRunner.GetDefaultRemoteAsync()` for upstream branch and remote detection.
 - Git Integration: Added accurate status messaging (`Branch not published to remote`) and Push button badge notification when active on an unpublished branch.

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEditor.UIElements;
 using RexTools.Editor.Core;
 
 namespace RexTools.GitIntegration.Editor
@@ -14,6 +15,17 @@ namespace RexTools.GitIntegration.Editor
     {
         private Label branchStatusLabel;
         private Label syncStatusLabel;
+        private Button branchPickerBtn;
+        private Button newBranchBtn;
+        private Button refreshStatusBtn;
+        private string cachedCurrentBranch = "";
+
+        private VisualElement branchesContainer;
+        private ScrollView branchesScroll;
+        private ToolbarSearchField branchFilterField;
+        private List<GitBranchInfo> cachedLocalBranches = new List<GitBranchInfo>();
+        private List<string> cachedRemoteBranches = new List<string>();
+        private string currentBranchFilter = "";
         
         private Button fetchBtn;
         private Button pullBtn;
@@ -72,6 +84,22 @@ namespace RexTools.GitIntegration.Editor
         {
             var window = GetWindow<GitIntegrationWindow>("Git Integration");
             window.minSize = new Vector2(380, 390);
+        }
+
+        public static void RefreshAfterBranchOperation()
+        {
+            if (HasOpenInstances<GitIntegrationWindow>())
+            {
+                var window = GetWindow<GitIntegrationWindow>("Git Integration", false);
+                if (window != null)
+                {
+                    _ = window.RefreshStatusAsync();
+                    if (window.currentTabIndex == 2)
+                    {
+                        _ = window.RefreshBranchesTabAsync();
+                    }
+                }
+            }
         }
 
         [MenuItem("Assets/Commit Selected", false, 2000)]
@@ -245,7 +273,9 @@ namespace RexTools.GitIntegration.Editor
                 "Pull: Integrates remote branch updates to local.",
                 "Commit: Stage modified files and commit changes.",
                 "Push: Upload committed changes to remote repository.",
-                "Branch Status: Updates automatically when focus returns to Unity."
+                "Branch Picker: Click the branch button to quickly switch branches.",
+                "New Branch: Click '+ New' to create a branch from current or selected branch.",
+                "Branches Tab: View, filter, switch, and delete local/remote branches."
             );
 
             var header = new RexHeader("Git Integration", showHelpButton: true);
@@ -264,11 +294,18 @@ namespace RexTools.GitIntegration.Editor
             noRepoContainer = root.Q<VisualElement>("no-repo-container");
             branchStatusLabel = root.Q<Label>("branch-status-label");
             syncStatusLabel = root.Q<Label>("sync-status-label");
+            branchPickerBtn = root.Q<Button>("branch-picker-btn");
+            newBranchBtn = root.Q<Button>("new-branch-btn");
+            refreshStatusBtn = root.Q<Button>("refresh-status-btn");
+
+            if (branchPickerBtn != null) branchPickerBtn.clicked += ShowBranchPickerMenu;
+            if (newBranchBtn != null) newBranchBtn.clicked += () => GitCreateBranchWindow.Open(cachedCurrentBranch, RefreshAfterBranchOperation);
+            if (refreshStatusBtn != null) refreshStatusBtn.clicked += async () => await RefreshStatusAsync();
 
             var tabPlaceholder = root.Q<VisualElement>("tab-group-container");
             if (tabPlaceholder != null)
             {
-                tabGroup = new RexTabGroup(new[] { "Changes", "History" });
+                tabGroup = new RexTabGroup(new[] { "Changes", "History", "Branches" });
                 tabGroup.OnTabChanged += SwitchMainTab;
                 tabPlaceholder.Add(tabGroup);
             }
@@ -404,14 +441,57 @@ namespace RexTools.GitIntegration.Editor
             historyScroll.AddToClassList("git-history-scroll");
             historyScroll.style.display = DisplayStyle.None;
 
+            // Build Branches Container
+            branchesContainer = new VisualElement();
+            branchesContainer.AddToClassList("git-branches-container");
+            branchesContainer.style.display = DisplayStyle.None;
+
+            var filterBar = new VisualElement();
+            filterBar.AddToClassList("git-branches-filter-bar");
+
+            branchFilterField = new ToolbarSearchField();
+            branchFilterField.AddToClassList("git-branches-filter-field");
+            branchFilterField.RegisterValueChangedCallback(evt =>
+            {
+                currentBranchFilter = evt.newValue?.Trim() ?? "";
+                RebuildBranchesUI();
+            });
+            filterBar.Add(branchFilterField);
+
+            var tabNewBranchBtn = new Button(() => GitCreateBranchWindow.Open(cachedCurrentBranch, RefreshAfterBranchOperation))
+            {
+                text = "+ New"
+            };
+            tabNewBranchBtn.AddToClassList("rex-button");
+            tabNewBranchBtn.AddToClassList("git-branch-action-btn");
+            tabNewBranchBtn.tooltip = "Create a new branch";
+            filterBar.Add(tabNewBranchBtn);
+
+            var tabRefreshBtn = new Button(async () => await RefreshBranchesTabAsync())
+            {
+                text = "↻"
+            };
+            tabRefreshBtn.AddToClassList("rex-button");
+            tabRefreshBtn.AddToClassList("git-branch-action-btn");
+            tabRefreshBtn.tooltip = "Refresh branches";
+            filterBar.Add(tabRefreshBtn);
+
+            branchesContainer.Add(filterBar);
+
+            branchesScroll = new ScrollView(ScrollViewMode.Vertical);
+            branchesScroll.AddToClassList("git-branches-scroll");
+            branchesContainer.Add(branchesScroll);
+
             var mainContent = root.Q<VisualElement>("main-content-container");
             if (operationsBox != null)
             {
                 operationsBox.parent.Insert(operationsBox.parent.IndexOf(operationsBox), historyScroll);
+                operationsBox.parent.Insert(operationsBox.parent.IndexOf(operationsBox), branchesContainer);
             }
             else
             {
                 mainContent.Add(historyScroll);
+                mainContent.Add(branchesContainer);
             }
 
             RefreshLayout();
@@ -475,7 +555,9 @@ namespace RexTools.GitIntegration.Editor
                 bool hasUpstream = await GitRunner.HasUpstreamBranchAsync();
                 var (ahead, behind) = await GitRunner.GetSyncCountsAsync();
 
-                branchStatusLabel.text = $"Branch: {branch}";
+                cachedCurrentBranch = branch;
+                if (branchStatusLabel != null) branchStatusLabel.text = "Branch:";
+                if (branchPickerBtn != null) branchPickerBtn.text = $"🌿 {branch}  ▼";
                 
                 // Rebuild the changed files list first to get correct count
                 if (treeViewScroll != null)
@@ -555,6 +637,10 @@ namespace RexTools.GitIntegration.Editor
             {
                 historyScroll.style.display = index == 1 ? DisplayStyle.Flex : DisplayStyle.None;
             }
+            if (branchesContainer != null)
+            {
+                branchesContainer.style.display = index == 2 ? DisplayStyle.Flex : DisplayStyle.None;
+            }
             if (operationsBox != null)
             {
                 operationsBox.style.display = index == 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -571,6 +657,10 @@ namespace RexTools.GitIntegration.Editor
                     isFirstHistoryLoad = false;
                     _ = RefreshHistoryAsync(true);
                 }
+            }
+            else if (index == 2)
+            {
+                _ = RefreshBranchesTabAsync();
             }
         }
 
@@ -1799,6 +1889,329 @@ namespace RexTools.GitIntegration.Editor
 
             SetUIExecuting(false);
             await RefreshStatusAsync();
+        }
+
+        private async void ShowBranchPickerMenu()
+        {
+            var menu = new GenericMenu();
+
+            var localBranches = await GitRunner.GetLocalBranchesDetailedAsync();
+            var remoteBranches = await GitRunner.GetRemoteBranchesAsync();
+            string currentBranch = await GitRunner.GetCurrentBranchAsync();
+
+            // Local branches
+            foreach (var b in localBranches)
+            {
+                string bName = b.Name;
+                bool isCurrent = b.IsCurrent || bName == currentBranch;
+                menu.AddItem(new GUIContent($"Local/{bName}"), isCurrent, () =>
+                {
+                    if (!isCurrent)
+                    {
+                        _ = SwitchBranchWithConfirmationAsync(bName);
+                    }
+                });
+            }
+
+            // Remote branches
+            if (remoteBranches.Count > 0)
+            {
+                menu.AddSeparator("");
+                foreach (var r in remoteBranches)
+                {
+                    string rName = r;
+                    menu.AddItem(new GUIContent($"Remote/{rName}"), false, () =>
+                    {
+                        _ = SwitchBranchWithConfirmationAsync(rName);
+                    });
+                }
+            }
+
+            menu.AddSeparator("");
+            menu.AddItem(new GUIContent("+ Create New Branch..."), false, () =>
+            {
+                GitCreateBranchWindow.Open(currentBranch, RefreshAfterBranchOperation);
+            });
+            menu.AddItem(new GUIContent("Manage Branches (Tab)..."), false, () =>
+            {
+                tabGroup?.SetSelectedTab(2);
+            });
+            menu.AddItem(new GUIContent("Refresh Branches"), false, () =>
+            {
+                _ = RefreshStatusAsync();
+            });
+
+            menu.ShowAsContext();
+        }
+
+        private async Task SwitchBranchWithConfirmationAsync(string branchName)
+        {
+            if (isExecuting) return;
+
+            string currentBranch = await GitRunner.GetCurrentBranchAsync();
+            if (branchName.Equals(currentBranch, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            int modifiedCount = await GitRunner.GetModifiedFilesCountAsync();
+            if (modifiedCount > 0)
+            {
+                bool proceed = EditorUtility.DisplayDialog(
+                    "Uncommitted Changes",
+                    $"You have {modifiedCount} uncommitted local change(s).\n\nSwitching branches might carry these changes over or fail if there are merge conflicts.\n\nDo you want to proceed with switching to '{branchName}'?",
+                    "Switch Anyway",
+                    "Cancel"
+                );
+                if (!proceed) return;
+            }
+
+            isExecuting = true;
+            try
+            {
+                var (success, error) = await GitRunner.SwitchBranchAsync(branchName);
+                if (success)
+                {
+                    AssetDatabase.Refresh();
+                    await RefreshStatusAsync();
+                    if (currentTabIndex == 2)
+                    {
+                        await RefreshBranchesTabAsync();
+                    }
+                    GitToolbarExtender.ForceRefresh();
+                }
+                else
+                {
+                    EditorUtility.DisplayDialog("Switch Branch Failed", string.IsNullOrEmpty(error) ? "Failed to switch branch." : error, "OK");
+                }
+            }
+            finally
+            {
+                isExecuting = false;
+            }
+        }
+
+        private async Task RefreshBranchesTabAsync()
+        {
+            if (branchesScroll == null || !GitRunner.HasGitRepository()) return;
+
+            branchesScroll.Clear();
+            var loadingLabel = new Label("Loading branches...");
+            loadingLabel.AddToClassList("git-row-path");
+            branchesScroll.Add(loadingLabel);
+
+            cachedLocalBranches = await GitRunner.GetLocalBranchesDetailedAsync();
+            cachedRemoteBranches = await GitRunner.GetRemoteBranchesAsync();
+
+            RebuildBranchesUI();
+        }
+
+        private void RebuildBranchesUI()
+        {
+            if (branchesScroll == null) return;
+            branchesScroll.Clear();
+
+            string filter = currentBranchFilter.ToLowerInvariant();
+
+            var filteredLocal = string.IsNullOrEmpty(filter)
+                ? cachedLocalBranches
+                : cachedLocalBranches.Where(b => b.Name.ToLowerInvariant().Contains(filter)).ToList();
+
+            var filteredRemote = string.IsNullOrEmpty(filter)
+                ? cachedRemoteBranches
+                : cachedRemoteBranches.Where(r => r.ToLowerInvariant().Contains(filter)).ToList();
+
+            // Local branches section
+            var localHeader = new Label($"LOCAL BRANCHES ({filteredLocal.Count})");
+            localHeader.AddToClassList("rex-section-label");
+            localHeader.AddToClassList("git-branches-section-header");
+            branchesScroll.Add(localHeader);
+
+            if (filteredLocal.Count == 0)
+            {
+                var emptyLabel = new Label("No local branches match filter.");
+                emptyLabel.AddToClassList("git-row-path");
+                branchesScroll.Add(emptyLabel);
+            }
+            else
+            {
+                foreach (var b in filteredLocal)
+                {
+                    var row = CreateLocalBranchRow(b);
+                    branchesScroll.Add(row);
+                }
+            }
+
+            // Remote branches section
+            var remoteHeader = new Label($"REMOTE BRANCHES ({filteredRemote.Count})");
+            remoteHeader.AddToClassList("rex-section-label");
+            remoteHeader.AddToClassList("git-branches-section-header");
+            remoteHeader.style.marginTop = 12;
+            branchesScroll.Add(remoteHeader);
+
+            if (filteredRemote.Count == 0)
+            {
+                var emptyLabel = new Label("No remote branches match filter.");
+                emptyLabel.AddToClassList("git-row-path");
+                branchesScroll.Add(emptyLabel);
+            }
+            else
+            {
+                foreach (var r in filteredRemote)
+                {
+                    var row = CreateRemoteBranchRow(r);
+                    branchesScroll.Add(row);
+                }
+            }
+        }
+
+        private VisualElement CreateLocalBranchRow(GitBranchInfo branch)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("git-branch-item-row");
+            if (branch.IsCurrent)
+            {
+                row.AddToClassList("git-branch-item-row--current");
+            }
+
+            var icon = new Label(branch.IsCurrent ? "●" : "○");
+            icon.AddToClassList("git-branch-item-icon");
+            if (branch.IsCurrent) icon.AddToClassList("git-branch-item-icon--current");
+            row.Add(icon);
+
+            var nameLabel = new Label(branch.Name);
+            nameLabel.AddToClassList("git-branch-name");
+            if (branch.IsCurrent) nameLabel.AddToClassList("git-branch-name--current");
+            row.Add(nameLabel);
+
+            if (branch.IsCurrent)
+            {
+                var currentBadge = new Label("CURRENT");
+                currentBadge.AddToClassList("git-branch-badge");
+                currentBadge.AddToClassList("git-branch-badge--current");
+                row.Add(currentBadge);
+            }
+
+            if (branch.HasUpstream)
+            {
+                var upstreamBadge = new Label(branch.Upstream);
+                upstreamBadge.AddToClassList("git-branch-badge");
+                upstreamBadge.AddToClassList("git-branch-badge--upstream");
+                upstreamBadge.tooltip = $"Tracks {branch.Upstream}";
+                row.Add(upstreamBadge);
+            }
+            else
+            {
+                var noUpstreamBadge = new Label("Unpublished");
+                noUpstreamBadge.AddToClassList("git-branch-badge");
+                noUpstreamBadge.AddToClassList("git-branch-badge--unpushed");
+                noUpstreamBadge.tooltip = "No remote tracking branch configured";
+                row.Add(noUpstreamBadge);
+            }
+
+            var btnGroup = new VisualElement();
+            btnGroup.AddToClassList("git-branch-btn-group");
+
+            if (!branch.IsCurrent)
+            {
+                var switchBtn = new Button(() => _ = SwitchBranchWithConfirmationAsync(branch.Name))
+                {
+                    text = "Switch"
+                };
+                switchBtn.AddToClassList("rex-button");
+                switchBtn.AddToClassList("git-branch-action-btn");
+                switchBtn.tooltip = $"Switch to '{branch.Name}'";
+                btnGroup.Add(switchBtn);
+
+                var deleteBtn = new Button(() => _ = DeleteBranchWithConfirmationAsync(branch.Name))
+                {
+                    text = "Delete"
+                };
+                deleteBtn.AddToClassList("rex-button");
+                deleteBtn.AddToClassList("git-branch-action-btn");
+                deleteBtn.AddToClassList("git-branch-delete-btn");
+                deleteBtn.tooltip = $"Delete branch '{branch.Name}'";
+                btnGroup.Add(deleteBtn);
+            }
+
+            row.Add(btnGroup);
+            return row;
+        }
+
+        private VisualElement CreateRemoteBranchRow(string remoteBranch)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("git-branch-item-row");
+
+            var icon = new Label("☁");
+            icon.AddToClassList("git-branch-item-icon");
+            icon.AddToClassList("git-branch-item-icon--remote");
+            row.Add(icon);
+
+            var nameLabel = new Label(remoteBranch);
+            nameLabel.AddToClassList("git-branch-name");
+            row.Add(nameLabel);
+
+            var btnGroup = new VisualElement();
+            btnGroup.AddToClassList("git-branch-btn-group");
+
+            var checkoutBtn = new Button(() => _ = SwitchBranchWithConfirmationAsync(remoteBranch))
+            {
+                text = "Checkout"
+            };
+            checkoutBtn.AddToClassList("rex-button");
+            checkoutBtn.AddToClassList("git-branch-action-btn");
+            checkoutBtn.tooltip = $"Checkout '{remoteBranch}' as a tracking local branch";
+            btnGroup.Add(checkoutBtn);
+
+            row.Add(btnGroup);
+            return row;
+        }
+
+        private async Task DeleteBranchWithConfirmationAsync(string branchName)
+        {
+            bool confirm = EditorUtility.DisplayDialog(
+                "Delete Branch",
+                $"Are you sure you want to delete local branch '{branchName}'?",
+                "Delete",
+                "Cancel"
+            );
+            if (!confirm) return;
+
+            var (success, error) = await GitRunner.DeleteBranchAsync(branchName, force: false);
+            if (success)
+            {
+                await RefreshBranchesTabAsync();
+            }
+            else
+            {
+                // If branch not fully merged, ask to force delete
+                if (error.IndexOf("not fully merged", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    bool force = EditorUtility.DisplayDialog(
+                        "Force Delete Branch?",
+                        $"Branch '{branchName}' is not fully merged.\n\nDo you want to force delete it (-D)? Any unmerged commits will be lost.",
+                        "Force Delete",
+                        "Cancel"
+                    );
+                    if (force)
+                    {
+                        var (forceSuccess, forceError) = await GitRunner.DeleteBranchAsync(branchName, force: true);
+                        if (forceSuccess)
+                        {
+                            await RefreshBranchesTabAsync();
+                        }
+                        else
+                        {
+                            EditorUtility.DisplayDialog("Delete Branch Failed", forceError, "OK");
+                        }
+                    }
+                }
+                else
+                {
+                    EditorUtility.DisplayDialog("Delete Branch Failed", error, "OK");
+                }
+            }
         }
 
         private class FolderTreeNode

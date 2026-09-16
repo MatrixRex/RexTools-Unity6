@@ -97,16 +97,19 @@ A utility for packing multiple textures into individual RGBA channels or extract
 A lightweight, background-threaded Git client built directly into the Unity Editor. It displays your current branch directly on the Unity play control strip and lets you stage, commit, fetch, pull, and push without leaving Unity. It supports a hierarchical **Tree View** for grouping changed files by project folders, alongside a flat **List View** option. Project window context menu integration allows instant staging of selected assets, folders, and recursive asset dependencies. Visual notification badges (red dots) and built-in icons highlight pending actions (modified files, unpushed commits, and remote updates to pull).
 
 *   **Usage**:
-    1.  Look at the Unity play controls bar to see the current active branch (e.g., `Git: main`).
-    2.  Click the branch button or go to `Tools > Rex Tools > Git Integration` to open the full window (changed files default to unselected).
-    3.  Right-click any file or folder in the Project view and choose **Commit Selected** or **Commit Selected with Dependencies** to automatically open the Git Integration window with those assets and their dependencies checked.
-    4.  See your current branch and synchronization counts (Ahead/Behind).
-    5.  The changed files list defaults to the **Tree View** tab, showing modified files grouped under their parent folders. Collapse/expand folders using their arrows.
-    6.  Use the **Expand All** and **Collapse All** buttons to quickly manage the folder tree view.
-    7.  Checking/unchecking folder checkboxes recursively updates all files and subfolders nested inside.
-    8.  Toggle to the **List View** tab to view files in a flat list layout.
-    9.  Use **Fetch**, **Pull**, and **Push** buttons to sync with remote branches.
-    10. Enter a commit message and click **COMMIT SELECTED** to stage and commit checked files, or click **DISCARD SELECTED** to discard their local changes.
+    1.  Look at the Unity play controls bar to see the current active branch (e.g., `Git: main`). Left-click to open the full window, or right-click to access the quick branch switcher and "+ Create New Branch..." menu.
+    2.  Open via the toolbar indicator or `Tools > Rex Tools > Git Integration`.
+    3.  Click the branch button (`🌿 <branch> ▼`) in the Repository Status header to quickly switch between local and remote tracking branches.
+    4.  Click `+ New` to open the **Create New Branch** dialog with real-time naming validation, base branch selection, and instant checkout toggle.
+    5.  Navigate to the **Branches** tab to search/filter branches, view active HEAD status badges, switch branches, delete local branches (with unmerged safeguards), or checkout remote branches.
+    6.  Right-click any file or folder in the Project view and choose **Commit Selected** or **Commit Selected with Dependencies** to automatically open the Git Integration window with those assets and their dependencies checked.
+    7.  See your current branch and synchronization counts (Ahead/Behind).
+    8.  The changed files list defaults to the **Tree View** tab, showing modified files grouped under their parent folders. Collapse/expand folders using their arrows.
+    9.  Use the **Expand All** and **Collapse All** buttons to quickly manage the folder tree view.
+    10. Checking/unchecking folder checkboxes recursively updates all files and subfolders nested inside.
+    11. Toggle to the **List View** tab to view files in a flat list layout.
+    12. Use **Fetch**, **Pull**, and **Push** buttons to sync with remote branches.
+    13. Enter a commit message and click **COMMIT SELECTED** to stage and commit checked files, or click **DISCARD SELECTED** to discard their local changes.
 
 ### 🎨 Batch Material Processor
 A utility for bulk-assigning texture maps to multiple materials at once. It automatically finds texture files inside a directory using intelligent suffix and token boundary matching, supports drag-and-drop for materials, prefabs, 3D models, and folders, allows binding textures directly or sharing maps between slots, provides a dry-run preview, and applies the target shader and matched textures in one click.

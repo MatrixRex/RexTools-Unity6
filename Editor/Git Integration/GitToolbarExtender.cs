@@ -143,7 +143,19 @@ namespace RexTools.GitIntegration.Editor
                     btn.RegisterCallback<MouseOverEvent>(evt => btn.style.backgroundColor = new Color(1, 1, 1, 0.1f));
                     btn.RegisterCallback<MouseOutEvent>(evt => btn.style.backgroundColor = Color.clear);
                     
-                    btn.RegisterCallback<ClickEvent>(evt => GitIntegrationWindow.ShowWindow());
+                    btn.RegisterCallback<ClickEvent>(evt =>
+                    {
+                        if (evt.button == 0)
+                        {
+                            GitIntegrationWindow.ShowWindow();
+                        }
+                    });
+
+                    btn.RegisterCallback<ContextClickEvent>(evt =>
+                    {
+                        ShowToolbarContextMenu();
+                        evt.StopPropagation();
+                    });
 
                     playZone.Add(btn);
                     
@@ -203,7 +215,7 @@ namespace RexTools.GitIntegration.Editor
                 {
                     tooltip += "Branch not published to remote\n";
                 }
-                tooltip += $"Ahead: {cachedAhead} commits\nBehind: {cachedBehind} commits\nModified files: {cachedModified}\nClick to open Git Integration Window";
+                tooltip += $"Ahead: {cachedAhead} commits\nBehind: {cachedBehind} commits\nModified files: {cachedModified}\nLeft-click: Open window | Right-click: Branch menu";
                 
                 // Color based on theme skin
                 if (EditorGUIUtility.isProSkin)
@@ -221,6 +233,73 @@ namespace RexTools.GitIntegration.Editor
                     btn.style.color = new Color(0.2f, 0.2f, 0.2f); // Dark grey
             }
             btn.tooltip = tooltip;
+        }
+
+        private static async void ShowToolbarContextMenu()
+        {
+            if (!GitRunner.HasGitRepository()) return;
+
+            var menu = new GenericMenu();
+            var localBranches = await GitRunner.GetLocalBranchesDetailedAsync();
+            var remoteBranches = await GitRunner.GetRemoteBranchesAsync();
+            string currentBranch = await GitRunner.GetCurrentBranchAsync();
+
+            foreach (var b in localBranches)
+            {
+                string bName = b.Name;
+                bool isCurrent = b.IsCurrent || bName == currentBranch;
+                menu.AddItem(new GUIContent($"Switch Branch/Local/{bName}"), isCurrent, async () =>
+                {
+                    if (!isCurrent)
+                    {
+                        var (success, error) = await GitRunner.SwitchBranchAsync(bName);
+                        if (success)
+                        {
+                            AssetDatabase.Refresh();
+                            ForceRefresh();
+                            GitIntegrationWindow.RefreshAfterBranchOperation();
+                        }
+                        else
+                        {
+                            EditorUtility.DisplayDialog("Switch Branch Failed", error, "OK");
+                        }
+                    }
+                });
+            }
+
+            if (remoteBranches.Count > 0)
+            {
+                foreach (var r in remoteBranches)
+                {
+                    string rName = r;
+                    menu.AddItem(new GUIContent($"Switch Branch/Remote/{rName}"), false, async () =>
+                    {
+                        var (success, error) = await GitRunner.SwitchBranchAsync(rName);
+                        if (success)
+                        {
+                            AssetDatabase.Refresh();
+                            ForceRefresh();
+                            GitIntegrationWindow.RefreshAfterBranchOperation();
+                        }
+                        else
+                        {
+                            EditorUtility.DisplayDialog("Checkout Remote Branch Failed", error, "OK");
+                        }
+                    });
+                }
+            }
+
+            menu.AddSeparator("");
+            menu.AddItem(new GUIContent("Create New Branch..."), false, () =>
+            {
+                GitCreateBranchWindow.Open(currentBranch, ForceRefresh);
+            });
+            menu.AddItem(new GUIContent("Open Git Integration Window"), false, () =>
+            {
+                GitIntegrationWindow.ShowWindow();
+            });
+
+            menu.ShowAsContext();
         }
     }
 }

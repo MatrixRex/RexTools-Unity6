@@ -10,6 +10,20 @@ using UnityEngine;
 namespace RexTools.GitIntegration.Editor
 {
     /// <summary>
+    /// Represents information about a local or remote Git branch.
+    /// </summary>
+    public class GitBranchInfo
+    {
+        public string Name { get; set; }
+        public bool IsCurrent { get; set; }
+        public string Upstream { get; set; }
+        public bool HasUpstream => !string.IsNullOrEmpty(Upstream);
+        public bool IsRemote { get; set; }
+        public int Ahead { get; set; }
+        public int Behind { get; set; }
+    }
+
+    /// <summary>
     /// Static helper class for detecting Git repositories and running Git commands asynchronously.
     /// </summary>
     [InitializeOnLoad]
@@ -238,6 +252,210 @@ namespace RexTools.GitIntegration.Editor
             if (!HasGitRepository()) return false;
             int exitCode = await RunCommandAsync("rev-parse --verify --quiet \"@{u}\"", null, null);
             return exitCode == 0;
+        }
+
+        /// <summary>
+        /// Retrieves detailed information for all local branches.
+        /// </summary>
+        public static async Task<List<GitBranchInfo>> GetLocalBranchesDetailedAsync()
+        {
+            var branches = new List<GitBranchInfo>();
+            if (!HasGitRepository()) return branches;
+
+            await RunCommandAsync("branch --format=\"%(refname:short)|%(HEAD)|%(upstream:short)\"", line =>
+            {
+                if (string.IsNullOrWhiteSpace(line)) return;
+                var parts = line.Split('|');
+                if (parts.Length >= 1)
+                {
+                    string name = parts[0].Trim();
+                    bool isHead = parts.Length > 1 && parts[1].Trim() == "*";
+                    string upstream = parts.Length > 2 ? parts[2].Trim() : "";
+
+                    branches.Add(new GitBranchInfo
+                    {
+                        Name = name,
+                        IsCurrent = isHead,
+                        Upstream = upstream,
+                        IsRemote = false
+                    });
+                }
+            });
+
+            return branches;
+        }
+
+        /// <summary>
+        /// Retrieves the list of remote branch names (excluding remote HEAD pointers).
+        /// </summary>
+        public static async Task<List<string>> GetRemoteBranchesAsync()
+        {
+            var branches = new List<string>();
+            if (!HasGitRepository()) return branches;
+
+            await RunCommandAsync("branch -r --format=\"%(refname:short)\"", line =>
+            {
+                if (string.IsNullOrWhiteSpace(line)) return;
+                string trimmed = line.Trim();
+                // Filter out pointer refs like origin/HEAD and bare remote names
+                if (!trimmed.EndsWith("/HEAD", StringComparison.OrdinalIgnoreCase) && trimmed.Contains("/"))
+                {
+                    branches.Add(trimmed);
+                }
+            });
+
+            return branches;
+        }
+
+        /// <summary>
+        /// Switches to an existing local branch, or checks out a tracking local branch for a remote branch.
+        /// </summary>
+        public static async Task<(bool success, string errorOutput)> SwitchBranchAsync(string branchName, Action<string> onOutput = null, Action<string> onError = null)
+        {
+            if (!HasGitRepository()) return (false, "No Git repository found.");
+
+            string error = "";
+            void HandleError(string err)
+            {
+                if (!string.IsNullOrEmpty(err))
+                {
+                    error += (string.IsNullOrEmpty(error) ? "" : "\n") + err;
+                }
+                onError?.Invoke(err);
+            }
+
+            int exitCode;
+            // Check if branchName is a remote branch reference (e.g. origin/feature-abc)
+            if (branchName.Contains("/"))
+            {
+                // Check if local branch of the same name already exists
+                string localName = branchName.Substring(branchName.IndexOf('/') + 1);
+                var localBranches = await GetLocalBranchesDetailedAsync();
+                bool localExists = localBranches.Any(b => b.Name.Equals(localName, StringComparison.OrdinalIgnoreCase));
+
+                if (localExists)
+                {
+                    exitCode = await RunCommandAsync($"checkout \"{localName}\"", onOutput, HandleError);
+                }
+                else
+                {
+                    exitCode = await RunCommandAsync($"checkout --track \"{branchName}\"", onOutput, HandleError);
+                }
+            }
+            else
+            {
+                exitCode = await RunCommandAsync($"checkout \"{branchName}\"", onOutput, HandleError);
+            }
+
+            return (exitCode == 0, error);
+        }
+
+        /// <summary>
+        /// Creates a new branch from a base branch (or current HEAD) with an option to check it out.
+        /// </summary>
+        public static async Task<(bool success, string errorOutput)> CreateBranchAsync(string newBranchName, string baseBranch = null, bool checkout = true, Action<string> onOutput = null, Action<string> onError = null)
+        {
+            if (!HasGitRepository()) return (false, "No Git repository found.");
+
+            string error = "";
+            void HandleError(string err)
+            {
+                if (!string.IsNullOrEmpty(err))
+                {
+                    error += (string.IsNullOrEmpty(error) ? "" : "\n") + err;
+                }
+                onError?.Invoke(err);
+            }
+
+            string cmd;
+            if (checkout)
+            {
+                cmd = string.IsNullOrEmpty(baseBranch)
+                    ? $"checkout -b \"{newBranchName}\""
+                    : $"checkout -b \"{newBranchName}\" \"{baseBranch}\"";
+            }
+            else
+            {
+                cmd = string.IsNullOrEmpty(baseBranch)
+                    ? $"branch \"{newBranchName}\""
+                    : $"branch \"{newBranchName}\" \"{baseBranch}\"";
+            }
+
+            int exitCode = await RunCommandAsync(cmd, onOutput, HandleError);
+            return (exitCode == 0, error);
+        }
+
+        /// <summary>
+        /// Deletes a local branch.
+        /// </summary>
+        public static async Task<(bool success, string errorOutput)> DeleteBranchAsync(string branchName, bool force = false, Action<string> onOutput = null, Action<string> onError = null)
+        {
+            if (!HasGitRepository()) return (false, "No Git repository found.");
+
+            string error = "";
+            void HandleError(string err)
+            {
+                if (!string.IsNullOrEmpty(err))
+                {
+                    error += (string.IsNullOrEmpty(error) ? "" : "\n") + err;
+                }
+                onError?.Invoke(err);
+            }
+
+            string flag = force ? "-D" : "-d";
+            int exitCode = await RunCommandAsync($"branch {flag} \"{branchName}\"", onOutput, HandleError);
+            return (exitCode == 0, error);
+        }
+
+        /// <summary>
+        /// Validates a branch name according to Git ref-format rules and checks against existing local branches.
+        /// </summary>
+        public static bool ValidateBranchName(string branchName, IEnumerable<string> existingBranches, out string error)
+        {
+            error = null;
+            if (string.IsNullOrWhiteSpace(branchName))
+            {
+                error = "Branch name cannot be empty.";
+                return false;
+            }
+
+            branchName = branchName.Trim();
+
+            if (branchName.StartsWith(".") || branchName.StartsWith("/"))
+            {
+                error = "Branch name cannot start with '.' or '/'.";
+                return false;
+            }
+
+            if (branchName.EndsWith(".") || branchName.EndsWith("/") || branchName.EndsWith(".lock"))
+            {
+                error = "Branch name cannot end with '.', '/', or '.lock'.";
+                return false;
+            }
+
+            if (branchName.Contains("..") || branchName.Contains("@{"))
+            {
+                error = "Branch name cannot contain '..' or '@{'.";
+                return false;
+            }
+
+            char[] invalidChars = { ' ', '~', '^', ':', '?', '*', '[', '\\' };
+            foreach (char c in invalidChars)
+            {
+                if (branchName.Contains(c))
+                {
+                    error = $"Branch name cannot contain '{c}'.";
+                    return false;
+                }
+            }
+
+            if (existingBranches != null && existingBranches.Any(b => b.Equals(branchName, StringComparison.OrdinalIgnoreCase)))
+            {
+                error = $"A branch named '{branchName}' already exists.";
+                return false;
+            }
+
+            return true;
         }
 
         /// <summary>
