@@ -8,19 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Git Integration: Added branch switching and branch creation features.
-- Git Integration: Added interactive branch picker button on the Repository Status header (`🌿 <branch> ▼`) with a popup menu listing all local and remote branches for instant checkout, plus quick access to branch creation.
-- Git Integration: Added modal dialog `GitCreateBranchWindow` (`GitCreateBranchWindow.cs` & `.uxml`) with real-time Git ref-format validation, base branch dropdown, and optional immediate checkout.
-- Git Integration: Added dedicated "Branches" tab (`Changes`, `History`, `Branches`) in `GitIntegrationWindow` with real-time search filtering, local branch badges (Current, Upstream, Unpublished), switch buttons, safe branch deletion with unmerged warnings, and remote tracking branch checkout.
+- Git Integration: Added modern GPU-accelerated vector graph visualizer (`GitGraphCell`) for the History tab with multi-color branch tracks and circular commit nodes using `Painter2D`.
+- Core: Added reusable `RexSearchBar` component (`Editor/Core/RexSearchBar.cs`) with integrated search icon, clear button, and reactive change callbacks.
+- Git Integration: Added dedicated "Branches" tab (`Changes`, `History`, `Branches`) in `GitIntegrationWindow` with real-time `RexSearchBar` filtering, local branch badges (Current, Upstream, Unpublished), switch buttons, safe branch deletion with unmerged warnings, and remote tracking branch checkout.
+- Git Integration: Added modal dialog `GitCreateBranchWindow` (`GitCreateBranchWindow.cs` & `.uxml`) with real-time Git ref-format validation, base branch dropdown, aligned form layout, and optional immediate checkout.
 - Git Integration: Added right-click context menu on `GitToolbarExtender` playmode toolbar indicator for fast branch switching and branch creation without opening the main window.
-- Git Integration: Added `GitRunner.GetLocalBranchesDetailedAsync()`, `GitRunner.GetRemoteBranchesAsync()`, `GitRunner.SwitchBranchAsync()`, `GitRunner.CreateBranchAsync()`, `GitRunner.DeleteBranchAsync()`, and `GitRunner.ValidateBranchName()`.
 - Git Integration: Enabled new branch pushing by detecting when a local branch has no upstream tracking branch on the remote, prompting a confirmation dialog to publish and track the branch (`git push --set-upstream <remote> <branch>`), and providing a fallback prompt if a standard push fails with a missing upstream error.
-- Git Integration: Added `GitRunner.HasUpstreamBranchAsync()`, `GitRunner.GetRemotesAsync()`, and `GitRunner.GetDefaultRemoteAsync()` for upstream branch and remote detection.
+- Git Integration: Added `GitRunner.GetAllBranchesDetailedAsync()`, `GitRunner.GetLocalBranchesDetailedAsync()`, `GitRunner.GetRemoteBranchesAsync()`, `GitRunner.SwitchBranchAsync()`, `GitRunner.CreateBranchAsync()`, `GitRunner.DeleteBranchAsync()`, and `GitRunner.ValidateBranchName()`.
 - Git Integration: Added accurate status messaging (`Branch not published to remote`) and Push button badge notification when active on an unpublished branch.
-- Git Integration: Added guard in `Pull` operation to gracefully inform users when attempting to pull on an unpublished branch.
-- Git Integration: Updated PlayMode toolbar extender (`GitToolbarExtender`) to show change indicator (`*`) and tooltip details when on an unpublished branch.
+
+### Changed
+- Git Integration: Streamlined Repository Status section to be pure informational, removing redundant New Branch and branch switcher buttons in favor of the dedicated Branches tab.
+- Git Integration: Pinned the active current branch to the top of the local branch list in the Branches tab.
+- Git Integration: Implemented instant cache rendering when switching to the Branches tab to eliminate switching latency.
 
 ### Fixed
+- Git Integration: Fixed diagonal graph line breaks across merge and branch commits in the History tab by properly handling lane transitions vs. pass-through columns with 0px offset discrepancy.
+- Git Integration: Synchronized History column widths dynamically so commit SHAs, messages, and dates remain perfectly aligned regardless of branch count.
+- Git Integration: Fixed missing glyph tofu square (`□`) by removing unsupported emoji from the repository branch status label.
+- Git Integration: Fixed `Unable to load the icon: 'd_CollabPull'` and `d_CollabPush` console errors by using universal built-in editor icons and safe texture querying.
+- Git Integration: Fixed form element and button alignment in `GitCreateBranchWindow`.
 - Core / Scene Pack / Texture Repacker: Fixed compile errors (`CS0246`) by restoring standard `instanceID` / `GetInstanceID()` / `InstanceIDToObject` usages in `ScenePackEditor`, `TextureRepackerUtils`, and `TexturePackSeparator`.
 
 

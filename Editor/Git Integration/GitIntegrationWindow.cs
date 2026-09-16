@@ -15,14 +15,12 @@ namespace RexTools.GitIntegration.Editor
     {
         private Label branchStatusLabel;
         private Label syncStatusLabel;
-        private Button branchPickerBtn;
-        private Button newBranchBtn;
         private Button refreshStatusBtn;
         private string cachedCurrentBranch = "";
 
         private VisualElement branchesContainer;
         private ScrollView branchesScroll;
-        private ToolbarSearchField branchFilterField;
+        private RexSearchBar branchSearchBar;
         private List<GitBranchInfo> cachedLocalBranches = new List<GitBranchInfo>();
         private List<string> cachedRemoteBranches = new List<string>();
         private string currentBranchFilter = "";
@@ -71,6 +69,9 @@ namespace RexTools.GitIntegration.Editor
         private Button listToggleBtn;
         private int currentHistoryOffset = 0;
         private List<string> historyLines = new List<string>();
+        private Label historyGraphHeaderCol;
+        private float currentHistoryGraphWidth = 90f;
+        private readonly List<GitGraphCell> renderedGraphCells = new List<GitGraphCell>();
         private VisualElement changesSubToggleContainer;
         private VisualElement changesContainer;
         private VisualElement operationsBox;
@@ -294,12 +295,8 @@ namespace RexTools.GitIntegration.Editor
             noRepoContainer = root.Q<VisualElement>("no-repo-container");
             branchStatusLabel = root.Q<Label>("branch-status-label");
             syncStatusLabel = root.Q<Label>("sync-status-label");
-            branchPickerBtn = root.Q<Button>("branch-picker-btn");
-            newBranchBtn = root.Q<Button>("new-branch-btn");
             refreshStatusBtn = root.Q<Button>("refresh-status-btn");
 
-            if (branchPickerBtn != null) branchPickerBtn.clicked += ShowBranchPickerMenu;
-            if (newBranchBtn != null) newBranchBtn.clicked += () => GitCreateBranchWindow.Open(cachedCurrentBranch, RefreshAfterBranchOperation);
             if (refreshStatusBtn != null) refreshStatusBtn.clicked += async () => await RefreshStatusAsync();
 
             var tabPlaceholder = root.Q<VisualElement>("tab-group-container");
@@ -449,21 +446,21 @@ namespace RexTools.GitIntegration.Editor
             var filterBar = new VisualElement();
             filterBar.AddToClassList("git-branches-filter-bar");
 
-            branchFilterField = new ToolbarSearchField();
-            branchFilterField.AddToClassList("git-branches-filter-field");
-            branchFilterField.RegisterValueChangedCallback(evt =>
+            branchSearchBar = new RexSearchBar("Filter branches...");
+            branchSearchBar.AddToClassList("git-branches-search-bar");
+            branchSearchBar.OnValueChanged += text =>
             {
-                currentBranchFilter = evt.newValue?.Trim() ?? "";
+                currentBranchFilter = text?.Trim() ?? "";
                 RebuildBranchesUI();
-            });
-            filterBar.Add(branchFilterField);
+            };
+            filterBar.Add(branchSearchBar);
 
             var tabNewBranchBtn = new Button(() => GitCreateBranchWindow.Open(cachedCurrentBranch, RefreshAfterBranchOperation))
             {
                 text = "+ New"
             };
             tabNewBranchBtn.AddToClassList("rex-button");
-            tabNewBranchBtn.AddToClassList("git-branch-action-btn");
+            tabNewBranchBtn.AddToClassList("git-branches-filter-btn");
             tabNewBranchBtn.tooltip = "Create a new branch";
             filterBar.Add(tabNewBranchBtn);
 
@@ -472,7 +469,7 @@ namespace RexTools.GitIntegration.Editor
                 text = "↻"
             };
             tabRefreshBtn.AddToClassList("rex-button");
-            tabRefreshBtn.AddToClassList("git-branch-action-btn");
+            tabRefreshBtn.AddToClassList("git-branches-filter-btn");
             tabRefreshBtn.tooltip = "Refresh branches";
             filterBar.Add(tabRefreshBtn);
 
@@ -556,8 +553,7 @@ namespace RexTools.GitIntegration.Editor
                 var (ahead, behind) = await GitRunner.GetSyncCountsAsync();
 
                 cachedCurrentBranch = branch;
-                if (branchStatusLabel != null) branchStatusLabel.text = "Branch:";
-                if (branchPickerBtn != null) branchPickerBtn.text = $"🌿 {branch}  ▼";
+                if (branchStatusLabel != null) branchStatusLabel.text = branch;
                 
                 // Rebuild the changed files list first to get correct count
                 if (treeViewScroll != null)
@@ -660,6 +656,10 @@ namespace RexTools.GitIntegration.Editor
             }
             else if (index == 2)
             {
+                if (cachedLocalBranches.Count > 0 || cachedRemoteBranches.Count > 0)
+                {
+                    RebuildBranchesUI();
+                }
                 _ = RefreshBranchesTabAsync();
             }
         }
@@ -703,6 +703,8 @@ namespace RexTools.GitIntegration.Editor
             {
                 currentHistoryOffset = 0;
                 historyLines.Clear();
+                renderedGraphCells.Clear();
+                currentHistoryGraphWidth = 90f;
                 if (historyScroll != null) historyScroll.Clear();
             }
 
@@ -711,9 +713,9 @@ namespace RexTools.GitIntegration.Editor
                 var header = new VisualElement();
                 header.AddToClassList("git-history-header");
 
-                var gCol = new Label("Graph") { style = { width = 80 } };
-                gCol.AddToClassList("git-history-header-cell");
-                header.Add(gCol);
+                historyGraphHeaderCol = new Label("Graph") { style = { width = currentHistoryGraphWidth } };
+                historyGraphHeaderCol.AddToClassList("git-history-header-cell");
+                header.Add(historyGraphHeaderCol);
 
                 var sCol = new Label("Commit") { style = { width = 70 } };
                 sCol.AddToClassList("git-history-header-cell");
@@ -760,6 +762,34 @@ namespace RexTools.GitIntegration.Editor
         {
             if (historyScroll == null) return;
 
+            // Determine if any incoming line requires a wider graph cell
+            float maxNeededWidth = currentHistoryGraphWidth;
+            foreach (var line in lines)
+            {
+                string[] parts = line.Split('\t');
+                string graphPart = parts.Length > 0 ? parts[0] : "";
+                if (parts.Length > 1)
+                {
+                    int lastSpace = parts[0].LastIndexOf(' ');
+                    if (lastSpace != -1) graphPart = parts[0].Substring(0, lastSpace);
+                }
+                float needed = Mathf.Max(90f, 16f + graphPart.Length * 9f);
+                if (needed > maxNeededWidth) maxNeededWidth = needed;
+            }
+
+            if (maxNeededWidth > currentHistoryGraphWidth)
+            {
+                currentHistoryGraphWidth = maxNeededWidth;
+                if (historyGraphHeaderCol != null)
+                {
+                    historyGraphHeaderCol.style.width = currentHistoryGraphWidth;
+                }
+                foreach (var cell in renderedGraphCells)
+                {
+                    cell.SetCellWidth(currentHistoryGraphWidth);
+                }
+            }
+
             foreach (var line in lines)
             {
                 string[] parts = line.Split('\t');
@@ -786,10 +816,15 @@ namespace RexTools.GitIntegration.Editor
 
                 var row = new VisualElement();
                 row.AddToClassList("git-history-row");
+                bool isCommit = !string.IsNullOrEmpty(sha);
+                if (!isCommit)
+                {
+                    row.AddToClassList("git-history-row--connector");
+                }
 
-                var gLabel = new Label(graphPart) { style = { width = 80 } };
-                gLabel.AddToClassList("git-history-cell-graph");
-                row.Add(gLabel);
+                var gCell = new GitGraphCell(graphPart, isCommit, currentHistoryGraphWidth);
+                renderedGraphCells.Add(gCell);
+                row.Add(gCell);
 
                 var sLabel = new Label(sha) { style = { width = 70 } };
                 sLabel.AddToClassList("git-history-cell-sha");
@@ -1564,20 +1599,12 @@ namespace RexTools.GitIntegration.Editor
 
         private Texture2D GetPullIcon()
         {
-#if UNITY_6000_0_OR_NEWER
-            return GetIcon("d_scrolldown");
-#else
-            return GetIcon("d_CollabPull", "CollabPull", "d_Download-Available", "d_Download");
-#endif
+            return GetIcon("d_scrolldown", "scrolldown");
         }
 
         private Texture2D GetPushIcon()
         {
-#if UNITY_6000_0_OR_NEWER
-            return GetIcon("d_scrollup");
-#else
-            return GetIcon("d_CollabPush", "CollabPush", "d_Upload-Available", "d_Upload");
-#endif
+            return GetIcon("d_scrollup", "scrollup");
         }
 
         private Texture2D GetFetchIcon()
@@ -1589,6 +1616,9 @@ namespace RexTools.GitIntegration.Editor
         {
             foreach (var name in names)
             {
+                var tex = EditorGUIUtility.FindTexture(name);
+                if (tex != null) return tex;
+
                 var content = EditorGUIUtility.IconContent(name);
                 if (content != null && content.image != null)
                 {
@@ -1891,58 +1921,7 @@ namespace RexTools.GitIntegration.Editor
             await RefreshStatusAsync();
         }
 
-        private async void ShowBranchPickerMenu()
-        {
-            var menu = new GenericMenu();
 
-            var localBranches = await GitRunner.GetLocalBranchesDetailedAsync();
-            var remoteBranches = await GitRunner.GetRemoteBranchesAsync();
-            string currentBranch = await GitRunner.GetCurrentBranchAsync();
-
-            // Local branches
-            foreach (var b in localBranches)
-            {
-                string bName = b.Name;
-                bool isCurrent = b.IsCurrent || bName == currentBranch;
-                menu.AddItem(new GUIContent($"Local/{bName}"), isCurrent, () =>
-                {
-                    if (!isCurrent)
-                    {
-                        _ = SwitchBranchWithConfirmationAsync(bName);
-                    }
-                });
-            }
-
-            // Remote branches
-            if (remoteBranches.Count > 0)
-            {
-                menu.AddSeparator("");
-                foreach (var r in remoteBranches)
-                {
-                    string rName = r;
-                    menu.AddItem(new GUIContent($"Remote/{rName}"), false, () =>
-                    {
-                        _ = SwitchBranchWithConfirmationAsync(rName);
-                    });
-                }
-            }
-
-            menu.AddSeparator("");
-            menu.AddItem(new GUIContent("+ Create New Branch..."), false, () =>
-            {
-                GitCreateBranchWindow.Open(currentBranch, RefreshAfterBranchOperation);
-            });
-            menu.AddItem(new GUIContent("Manage Branches (Tab)..."), false, () =>
-            {
-                tabGroup?.SetSelectedTab(2);
-            });
-            menu.AddItem(new GUIContent("Refresh Branches"), false, () =>
-            {
-                _ = RefreshStatusAsync();
-            });
-
-            menu.ShowAsContext();
-        }
 
         private async Task SwitchBranchWithConfirmationAsync(string branchName)
         {
@@ -1995,13 +1974,18 @@ namespace RexTools.GitIntegration.Editor
         {
             if (branchesScroll == null || !GitRunner.HasGitRepository()) return;
 
-            branchesScroll.Clear();
-            var loadingLabel = new Label("Loading branches...");
-            loadingLabel.AddToClassList("git-row-path");
-            branchesScroll.Add(loadingLabel);
+            // Only show loading placeholder on cold start when no branches have been cached yet
+            if (cachedLocalBranches.Count == 0 && cachedRemoteBranches.Count == 0)
+            {
+                branchesScroll.Clear();
+                var loadingLabel = new Label("Loading branches...");
+                loadingLabel.AddToClassList("git-row-path");
+                branchesScroll.Add(loadingLabel);
+            }
 
-            cachedLocalBranches = await GitRunner.GetLocalBranchesDetailedAsync();
-            cachedRemoteBranches = await GitRunner.GetRemoteBranchesAsync();
+            var (localBranches, remoteBranches) = await GitRunner.GetAllBranchesDetailedAsync();
+            cachedLocalBranches = localBranches;
+            cachedRemoteBranches = remoteBranches;
 
             RebuildBranchesUI();
         }
@@ -2017,17 +2001,23 @@ namespace RexTools.GitIntegration.Editor
                 ? cachedLocalBranches
                 : cachedLocalBranches.Where(b => b.Name.ToLowerInvariant().Contains(filter)).ToList();
 
+            // Active current branch sits at the very top above other local branches
+            var orderedLocal = filteredLocal
+                .OrderByDescending(b => b.IsCurrent)
+                .ThenBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             var filteredRemote = string.IsNullOrEmpty(filter)
                 ? cachedRemoteBranches
                 : cachedRemoteBranches.Where(r => r.ToLowerInvariant().Contains(filter)).ToList();
 
             // Local branches section
-            var localHeader = new Label($"LOCAL BRANCHES ({filteredLocal.Count})");
+            var localHeader = new Label($"LOCAL BRANCHES ({orderedLocal.Count})");
             localHeader.AddToClassList("rex-section-label");
             localHeader.AddToClassList("git-branches-section-header");
             branchesScroll.Add(localHeader);
 
-            if (filteredLocal.Count == 0)
+            if (orderedLocal.Count == 0)
             {
                 var emptyLabel = new Label("No local branches match filter.");
                 emptyLabel.AddToClassList("git-row-path");
@@ -2035,7 +2025,7 @@ namespace RexTools.GitIntegration.Editor
             }
             else
             {
-                foreach (var b in filteredLocal)
+                foreach (var b in orderedLocal)
                 {
                     var row = CreateLocalBranchRow(b);
                     branchesScroll.Add(row);

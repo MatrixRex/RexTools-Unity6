@@ -978,3 +978,83 @@
 .rex-material-list__item-name:hover {
     color: #FFF;
 }
+
+/* ==================== RexSearchBar ==================== */
+.rex-search-bar {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+    background-color: #242424;
+    border-width: 1px;
+    border-color: #383838;
+    border-radius: 4px;
+    padding-left: 6px;
+    padding-right: 4px;
+}
+
+.rex-search-bar:hover {
+    border-color: #4a4a4a;
+}
+
+.rex-search-bar--focused {
+    border-color: #3380FF;
+}
+
+.rex-search-bar__icon {
+    font-size: 11px;
+    color: #888;
+    margin-right: 4px;
+    flex-shrink: 0;
+}
+
+.rex-search-bar__input-container {
+    flex-grow: 1;
+    flex-shrink: 1;
+    position: relative;
+    justify-content: center;
+}
+
+.rex-search-bar__placeholder {
+    position: absolute;
+    left: 2px;
+    color: #666;
+    font-size: 11px;
+    -unity-font-style: italic;
+}
+
+.rex-search-bar__input {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+    border-width: 0;
+}
+
+.rex-search-bar__input > .unity-base-text-field__input {
+    background-color: transparent;
+    border-width: 0;
+    padding: 0;
+    margin: 0;
+    color: #e0e0e0;
+    font-size: 11px;
+}
+
+.rex-search-bar__clear-btn {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin-left: 2px;
+    background-color: transparent;
+    border-width: 0;
+    color: #888;
+    font-size: 10px;
+    -unity-text-align: middle-center;
+    cursor: link;
+    border-radius: 9px;
+}
+
+.rex-search-bar__clear-btn:hover {
+    background-color: #3a3a3a;
+    color: #fff;
+}
+

@@ -255,6 +255,48 @@ namespace RexTools.GitIntegration.Editor
         }
 
         /// <summary>
+        /// Retrieves both local and remote branch information in a single git command execution for optimal performance.
+        /// </summary>
+        public static async Task<(List<GitBranchInfo> localBranches, List<string> remoteBranches)> GetAllBranchesDetailedAsync()
+        {
+            var localBranches = new List<GitBranchInfo>();
+            var remoteBranches = new List<string>();
+            if (!HasGitRepository()) return (localBranches, remoteBranches);
+
+            await RunCommandAsync("branch -a --format=\"%(refname)|%(refname:short)|%(HEAD)|%(upstream:short)\"", line =>
+            {
+                if (string.IsNullOrWhiteSpace(line)) return;
+                var parts = line.Split('|');
+                if (parts.Length == 0) return;
+
+                string fullRef = parts[0].Trim();
+                string shortRef = parts.Length > 1 ? parts[1].Trim() : fullRef;
+                bool isHead = parts.Length > 2 && parts[2].Trim() == "*";
+                string upstream = parts.Length > 3 ? parts[3].Trim() : "";
+
+                if (fullRef.StartsWith("refs/heads/"))
+                {
+                    localBranches.Add(new GitBranchInfo
+                    {
+                        Name = shortRef,
+                        IsCurrent = isHead,
+                        Upstream = upstream,
+                        IsRemote = false
+                    });
+                }
+                else if (fullRef.StartsWith("refs/remotes/"))
+                {
+                    if (!fullRef.EndsWith("/HEAD", StringComparison.OrdinalIgnoreCase) && shortRef.Contains("/"))
+                    {
+                        remoteBranches.Add(shortRef);
+                    }
+                }
+            });
+
+            return (localBranches, remoteBranches);
+        }
+
+        /// <summary>
         /// Retrieves detailed information for all local branches.
         /// </summary>
         public static async Task<List<GitBranchInfo>> GetLocalBranchesDetailedAsync()

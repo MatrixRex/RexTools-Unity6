@@ -18,10 +18,9 @@
                 <ui:VisualElement style="flex-grow: 1;" />
                 <ui:Button name="refresh-status-btn" text="↻" tooltip="Refresh Git status" class="rex-button git-header-icon-btn" />
             </ui:VisualElement>
-            <ui:VisualElement class="rex-row git-branch-control-row">
-                <ui:Label name="branch-status-label" text="Branch:" class="git-branch-label" />
-                <ui:Button name="branch-picker-btn" text="Branch: --" class="rex-button git-branch-picker-btn" tooltip="Click to switch branch" />
-                <ui:Button name="new-branch-btn" text="+ New" class="rex-button git-new-branch-btn" tooltip="Create a new Git branch" />
+            <ui:VisualElement class="rex-row git-branch-info-row">
+                <ui:Label text="Branch:" class="git-branch-label" />
+                <ui:Label name="branch-status-label" text="--" class="git-branch-info-value" />
             </ui:VisualElement>
             <ui:Label name="sync-status-label" text="Sync: --" class="git-sync-status" />
         </ui:VisualElement>
