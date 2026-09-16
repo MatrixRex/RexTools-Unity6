@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.6.4] - 2026-09-16
+
 ### Added
 - Git Integration: Added modern GPU-accelerated vector graph visualizer (`GitGraphCell`) for the History tab with multi-color branch tracks and circular commit nodes using `Painter2D`.
 - Core: Added reusable `RexSearchBar` component (`Editor/Core/RexSearchBar.cs`) with integrated search icon, clear button, and reactive change callbacks.
