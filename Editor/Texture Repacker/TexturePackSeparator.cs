@@ -453,7 +453,7 @@ namespace RexTools.TextureRepacker.Editor
         private void OnSlotTextureDropped(Texture2D tex)
         {
             if (tex == null) return;
-            TextureRepackerUtils.RemoveFromCache(tex.GetEntityId());
+            TextureRepackerUtils.RemoveFromCache(tex.GetInstanceID());
             if (outputName == "PackedTexture" || string.IsNullOrEmpty(outputName)) {
                 outputName = TextureRepackerUtils.GenerateBaseName(tex.name);
                 nameField.value = outputName;
@@ -889,7 +889,7 @@ namespace RexTools.TextureRepacker.Editor
                 drop.OnTextureChanged = tex => {
                     if (ti == 0) {
                         mixBase = tex;
-                        if (tex != null) { TextureRepackerUtils.RemoveFromCache(tex.GetEntityId()); }
+                        if (tex != null) { TextureRepackerUtils.RemoveFromCache(tex.GetInstanceID()); }
                         if (tex != null && (mixOutputName == "MixedTexture" || string.IsNullOrEmpty(mixOutputName))) {
                             mixOutputName = TextureRepackerUtils.GenerateBaseName(tex.name) + "_mixed";
                             if (mixNameField != null) mixNameField.value = mixOutputName;
@@ -900,7 +900,7 @@ namespace RexTools.TextureRepacker.Editor
                         }
                       } else {
                           mixLayer = tex;
-                          if (tex != null) { TextureRepackerUtils.RemoveFromCache(tex.GetEntityId()); }
+                          if (tex != null) { TextureRepackerUtils.RemoveFromCache(tex.GetInstanceID()); }
                       }
                       UpdateMixPreview();
                   };

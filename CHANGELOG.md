@@ -7,13 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Git Integration: Enabled new branch pushing by detecting when a local branch has no upstream tracking branch on the remote, prompting a confirmation dialog to publish and track the branch (`git push --set-upstream <remote> <branch>`), and providing a fallback prompt if a standard push fails with a missing upstream error.
+- Git Integration: Added `GitRunner.HasUpstreamBranchAsync()`, `GitRunner.GetRemotesAsync()`, and `GitRunner.GetDefaultRemoteAsync()` for upstream branch and remote detection.
+- Git Integration: Added accurate status messaging (`Branch not published to remote`) and Push button badge notification when active on an unpublished branch.
+- Git Integration: Added guard in `Pull` operation to gracefully inform users when attempting to pull on an unpublished branch.
+- Git Integration: Updated PlayMode toolbar extender (`GitToolbarExtender`) to show change indicator (`*`) and tooltip details when on an unpublished branch.
+
+### Fixed
+- Core / Scene Pack / Texture Repacker: Fixed compile errors (`CS0246`) by restoring standard `instanceID` / `GetInstanceID()` / `InstanceIDToObject` usages in `ScenePackEditor`, `TextureRepackerUtils`, and `TexturePackSeparator`.
+
 
 ## [0.6.3] - 2026-09-15
 
 ### Fixed
-- Unity 6 Compatibility: Fixed obsolete API compiler errors (`CS0619`) by migrating `InstanceID` usages to Unity 6's `EntityId` system:
-  - Updated `ScenePackEditor` to use `EntityId` in `[OnOpenAsset]` and `EditorUtility.EntityIdToObject`.
-  - Updated `TextureRepackerUtils` pixel cache to `Dictionary<EntityId, Color[]>` and migrated callers (`TextureRepackerUtils`, `TexturePackSeparator`) to `tex.GetEntityId()`.
+- Core: Fixed Unity 6 compiler compatibility across internal editor utilities.
 
 
 ## [0.6.2] - 2026-09-15
