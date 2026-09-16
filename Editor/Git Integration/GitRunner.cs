@@ -231,11 +231,78 @@ namespace RexTools.GitIntegration.Editor
         }
 
         /// <summary>
+        /// Checks whether the active branch has a tracking upstream branch configured.
+        /// </summary>
+        public static async Task<bool> HasUpstreamBranchAsync()
+        {
+            if (!HasGitRepository()) return false;
+            int exitCode = await RunCommandAsync("rev-parse --verify --quiet \"@{u}\"", null, null);
+            return exitCode == 0;
+        }
+
+        /// <summary>
+        /// Retrieves the list of configured remote repository names.
+        /// </summary>
+        public static async Task<List<string>> GetRemotesAsync()
+        {
+            var remotes = new List<string>();
+            if (!HasGitRepository()) return remotes;
+            await RunCommandAsync("remote", line =>
+            {
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    remotes.Add(line.Trim());
+                }
+            });
+            return remotes;
+        }
+
+        /// <summary>
+        /// Retrieves the default remote name (prefers 'origin', or the first configured remote).
+        /// </summary>
+        public static async Task<string> GetDefaultRemoteAsync()
+        {
+            var remotes = await GetRemotesAsync();
+            if (remotes.Contains("origin")) return "origin";
+            return remotes.Count > 0 ? remotes[0] : null;
+        }
+
+        /// <summary>
         /// Retrieves the count of commits ahead/behind the remote branch.
+        /// If the branch has no upstream tracking branch, ahead returns unpushed local commits and behind returns 0.
         /// </summary>
         public static async Task<(int ahead, int behind)> GetSyncCountsAsync()
         {
             if (!HasGitRepository()) return (0, 0);
+
+            bool hasUpstream = await HasUpstreamBranchAsync();
+            if (!hasUpstream)
+            {
+                int unpushed = 0;
+                var remotes = await GetRemotesAsync();
+                if (remotes.Count > 0)
+                {
+                    await RunCommandAsync("rev-list --count HEAD --not --remotes", line =>
+                    {
+                        if (int.TryParse(line.Trim(), out int count))
+                        {
+                            unpushed = count;
+                        }
+                    });
+                }
+                else
+                {
+                    await RunCommandAsync("rev-list --count HEAD", line =>
+                    {
+                        if (int.TryParse(line.Trim(), out int count))
+                        {
+                            unpushed = count;
+                        }
+                    });
+                }
+                return (unpushed, 0);
+            }
+
             string resultLine = "";
             
             // Runs rev-list to get left-right count (ahead tab behind) against the upstream @{u}

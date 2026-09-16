@@ -14,6 +14,7 @@ namespace RexTools.GitIntegration.Editor
     public static class GitToolbarExtender
     {
         private static string cachedBranchName = "--";
+        private static bool cachedHasUpstream = true;
         private static int cachedAhead = 0;
         private static int cachedBehind = 0;
         private static int cachedModified = 0;
@@ -171,11 +172,13 @@ namespace RexTools.GitIntegration.Editor
                 
                 if (GitRunner.HasGitRepository())
                 {
+                    cachedHasUpstream = await GitRunner.HasUpstreamBranchAsync();
                     (cachedAhead, cachedBehind) = await GitRunner.GetSyncCountsAsync();
                     cachedModified = await GitRunner.GetModifiedFilesCountAsync();
                 }
                 else
                 {
+                    cachedHasUpstream = true;
                     cachedAhead = 0;
                     cachedBehind = 0;
                     cachedModified = 0;
@@ -187,7 +190,7 @@ namespace RexTools.GitIntegration.Editor
             {
                 text += $" [{SpinnerFrames[spinnerIndex]}]";
             }
-            else if (cachedAhead > 0 || cachedBehind > 0 || cachedModified > 0)
+            else if (!cachedHasUpstream || cachedAhead > 0 || cachedBehind > 0 || cachedModified > 0)
             {
                 text += " *";
             }
@@ -196,6 +199,10 @@ namespace RexTools.GitIntegration.Editor
             string tooltip = $"Branch: {cachedBranchName}\n";
             if (GitRunner.HasGitRepository())
             {
+                if (!cachedHasUpstream)
+                {
+                    tooltip += "Branch not published to remote\n";
+                }
                 tooltip += $"Ahead: {cachedAhead} commits\nBehind: {cachedBehind} commits\nModified files: {cachedModified}\nClick to open Git Integration Window";
                 
                 // Color based on theme skin

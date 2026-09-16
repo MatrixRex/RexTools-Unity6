@@ -472,6 +472,7 @@ namespace RexTools.GitIntegration.Editor
                 AssetDatabase.Refresh();
 
                 string branch = await GitRunner.GetCurrentBranchAsync();
+                bool hasUpstream = await GitRunner.HasUpstreamBranchAsync();
                 var (ahead, behind) = await GitRunner.GetSyncCountsAsync();
 
                 branchStatusLabel.text = $"Branch: {branch}";
@@ -487,10 +488,20 @@ namespace RexTools.GitIntegration.Editor
                 int modifiedCount = currentChangedFileLines.Count;
                 
                 string syncText = "";
-                if (ahead == 0 && behind == 0)
-                    syncText = "Local is up-to-date with remote.";
+                if (!hasUpstream)
+                {
+                    if (ahead > 0)
+                        syncText = $"Branch not published to remote ({ahead} unpushed commit{(ahead == 1 ? "" : "s")}).";
+                    else
+                        syncText = "Branch not published to remote (no upstream branch).";
+                }
                 else
-                    syncText = $"Ahead: {ahead} commits | Behind: {behind} commits.";
+                {
+                    if (ahead == 0 && behind == 0)
+                        syncText = "Local is up-to-date with remote.";
+                    else
+                        syncText = $"Ahead: {ahead} commits | Behind: {behind} commits.";
+                }
 
                 if (modifiedCount > 0)
                     syncText += $" ({modifiedCount} local uncommitted files)";
@@ -503,17 +514,24 @@ namespace RexTools.GitIntegration.Editor
                 if (tabGroup != null)
                 {
                     tabGroup.SetTabBadge(0, modifiedCount > 0);
-                    tabGroup.SetTabBadge(1, ahead > 0 || behind > 0);
+                    tabGroup.SetTabBadge(1, (!hasUpstream && ahead > 0) || ahead > 0 || behind > 0);
                 }
 
                 if (pullBadge != null)
                 {
-                    pullBadge.style.display = behind > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    pullBadge.style.display = (hasUpstream && behind > 0) ? DisplayStyle.Flex : DisplayStyle.None;
                 }
 
                 if (pushBadge != null)
                 {
-                    pushBadge.style.display = ahead > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    pushBadge.style.display = (!hasUpstream || ahead > 0) ? DisplayStyle.Flex : DisplayStyle.None;
+                }
+
+                if (pushBtn != null)
+                {
+                    pushBtn.tooltip = !hasUpstream 
+                        ? "Publish new branch to remote repository" 
+                        : "Push committed changes to remote repository";
                 }
                 
                 // Sync status to playmode toolbar button
@@ -1565,6 +1583,17 @@ namespace RexTools.GitIntegration.Editor
         private async Task RunPullAsync()
         {
             if (isExecuting) return;
+
+            bool hasUpstream = await GitRunner.HasUpstreamBranchAsync();
+            if (!hasUpstream)
+            {
+                string branch = await GitRunner.GetCurrentBranchAsync();
+                EditorUtility.DisplayDialog("Git Pull", 
+                    $"The current branch '{branch}' does not have a tracking branch on remote.\n\nPlease push/publish the branch first.", 
+                    "OK");
+                return;
+            }
+
             SetUIExecuting(true);
             Log("> git pull");
 
@@ -1596,11 +1625,43 @@ namespace RexTools.GitIntegration.Editor
         private async Task RunPushAsync()
         {
             if (isExecuting) return;
+
+            bool hasUpstream = await GitRunner.HasUpstreamBranchAsync();
+            string branch = await GitRunner.GetCurrentBranchAsync();
+            string pushArgs = "push";
+            bool isPublishingNewBranch = false;
+
+            if (!hasUpstream)
+            {
+                string remote = await GitRunner.GetDefaultRemoteAsync();
+                if (string.IsNullOrEmpty(remote))
+                {
+                    EditorUtility.DisplayDialog("Git Push Failed", 
+                        "No remote repository is configured. Please configure a remote (e.g. 'origin') before pushing.", 
+                        "OK");
+                    return;
+                }
+
+                bool confirm = EditorUtility.DisplayDialog(
+                    "Publish Branch",
+                    $"The current branch '{branch}' has no tracking branch on remote '{remote}'.\n\nWould you like to publish this branch and set upstream to '{remote}/{branch}'?",
+                    "Publish",
+                    "Cancel"
+                );
+                if (!confirm)
+                {
+                    return;
+                }
+
+                pushArgs = $"push --set-upstream {remote} \"{branch}\"";
+                isPublishingNewBranch = true;
+            }
+
             SetUIExecuting(true);
-            Log("> git push");
+            Log($"> git {pushArgs}");
 
             var outputLines = new List<string>();
-            int exitCode = await GitRunner.RunCommandAsync("push", 
+            int exitCode = await GitRunner.RunCommandAsync(pushArgs, 
                 line => { Log(line); outputLines.Add(line); }, 
                 line => { Log(line); outputLines.Add(line); }
             );
@@ -1611,6 +1672,30 @@ namespace RexTools.GitIntegration.Editor
 
             if (exitCode != 0)
             {
+                // Fallback check: if standard git push failed specifically due to missing upstream
+                bool isMissingUpstreamError = outputLines.Any(l => 
+                    l.IndexOf("has no upstream branch", StringComparison.OrdinalIgnoreCase) >= 0 || 
+                    l.IndexOf("--set-upstream", StringComparison.OrdinalIgnoreCase) >= 0);
+
+                if (!isPublishingNewBranch && isMissingUpstreamError)
+                {
+                    string remote = await GitRunner.GetDefaultRemoteAsync();
+                    if (!string.IsNullOrEmpty(remote))
+                    {
+                        bool retryPublish = EditorUtility.DisplayDialog(
+                            "Publish Branch",
+                            $"Push failed because branch '{branch}' has no upstream tracking branch on remote '{remote}'.\n\nWould you like to publish this branch to '{remote}' now?",
+                            "Publish",
+                            "Cancel"
+                        );
+                        if (retryPublish)
+                        {
+                            await RunPushUpstreamExplicitAsync(remote, branch);
+                            return;
+                        }
+                    }
+                }
+
                 string errorSummary = outputLines.Count > 0 ? string.Join("\n", outputLines.TakeLast(5)) : "Unknown error.";
                 EditorUtility.DisplayDialog("Git Push Failed", 
                     $"Failed to push changes to remote repository (Exit Code: {exitCode}).\n\nDetails:\n{errorSummary}", 
@@ -1618,8 +1703,43 @@ namespace RexTools.GitIntegration.Editor
             }
             else
             {
+                string successMsg = isPublishingNewBranch
+                    ? $"Successfully published and pushed branch '{branch}' to remote repository."
+                    : "Successfully pushed committed changes to remote repository.";
+
                 EditorUtility.DisplayDialog("Git Push Succeeded", 
-                    "Successfully pushed committed changes to remote repository.", 
+                    successMsg, 
+                    "OK");
+            }
+        }
+
+        private async Task RunPushUpstreamExplicitAsync(string remote, string branch)
+        {
+            SetUIExecuting(true);
+            string args = $"push --set-upstream {remote} \"{branch}\"";
+            Log($"> git {args}");
+
+            var outputLines = new List<string>();
+            int exitCode = await GitRunner.RunCommandAsync(args, 
+                line => { Log(line); outputLines.Add(line); }, 
+                line => { Log(line); outputLines.Add(line); }
+            );
+            Log($"Push finished with exit code {exitCode}");
+
+            SetUIExecuting(false);
+            await RefreshStatusAsync();
+
+            if (exitCode != 0)
+            {
+                string errorSummary = outputLines.Count > 0 ? string.Join("\n", outputLines.TakeLast(5)) : "Unknown error.";
+                EditorUtility.DisplayDialog("Git Push Failed", 
+                    $"Failed to publish branch to remote repository (Exit Code: {exitCode}).\n\nDetails:\n{errorSummary}", 
+                    "OK");
+            }
+            else
+            {
+                EditorUtility.DisplayDialog("Git Push Succeeded", 
+                    $"Successfully published and pushed branch '{branch}' to remote repository.", 
                     "OK");
             }
         }
