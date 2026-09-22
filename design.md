@@ -77,3 +77,12 @@ Whenever creating a new window or modifying an existing one, you MUST follow thi
     </ui:VisualElement>
 </ui:UXML>
 ```
+
+## Standard Modal Dialog & Popup Layout Structure (MANDATORY)
+
+For utility popups, modal confirmation/creation windows, and dialogs:
+1. **Root**: Use `class="rex-root-padding rex-modal-root"` with `style="flex-grow: 1; justify-content: space-between;"`.
+2. **Field Label Width**: Enforce uniform fixed width (`110px`, `min-width: 110px`, `max-width: 110px`, `margin-right: 6px`) across all labels (`.rex-form-field > .unity-base-field__label`, `.rex-form-toggle > .unity-toggle__label`, `.rex-form-label`).
+3. **Toggle Checkmark Alignment**: Use `.rex-form-toggle > .unity-toggle__input { margin-left: 0; padding-left: 0; }` so checkboxes align with text and dropdown fields. Keep toggle labels concise (1-2 words) to avoid wrapping; place descriptions in `tooltip`.
+4. **Action Buttons**: Place in bottom `.rex-modal-btn-row`. Cancel button: `.rex-modal-cancel-btn` (`flex-grow: 1`), Submit button: `.rex-modal-submit-btn` (`flex-grow: 2`), `height: 32px`.
+

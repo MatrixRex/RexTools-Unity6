@@ -1,6 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi:noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <ui:VisualElement class="rex-root-padding git-merge-window-root">
-        <ui:VisualElement style="flex-grow: 1;">
+    <ui:VisualElement class="rex-root-padding git-merge-window-root" style="flex-grow: 1; justify-content: space-between;">
+        <ui:VisualElement>
             <ui:VisualElement class="rex-header-row">
                 <ui:VisualElement class="rex-header-stack">
                     <ui:Label text="REXTOOLS" class="rex-brand-label" />
@@ -9,7 +9,7 @@
             </ui:VisualElement>
 
             <!-- Merge Target & Source Box -->
-            <ui:VisualElement class="rex-box git-merge-box">
+            <ui:VisualElement class="rex-box" style="margin-top: 10px;">
                 <ui:Label text="MERGE CONFIGURATION" class="rex-section-label" />
 
                 <!-- Target Branch Indicator -->
@@ -33,10 +33,10 @@
                 </ui:VisualElement>
 
                 <!-- Merge Options -->
-                <ui:Label text="OPTIONS" class="rex-section-label" style="margin-top: 10px;" />
-                <ui:Toggle name="fetch-toggle" label="Fetch Latest from Remote" value="true" class="git-merge-toggle" />
+                <ui:Label text="OPTIONS" class="rex-section-label" style="margin-top: 8px;" />
                 <ui:DropdownField name="strategy-field" label="Merge Strategy" class="git-merge-field" />
-                <ui:Toggle name="autostash-toggle" label="Auto-Stash Local Changes" value="true" class="git-merge-toggle" />
+                <ui:Toggle name="fetch-toggle" label="Fetch Remote" value="true" class="git-merge-toggle" tooltip="Fetch latest commits from remote for the source branch before merging" />
+                <ui:Toggle name="autostash-toggle" label="Auto-Stash" value="true" class="git-merge-toggle" tooltip="Automatically stash and restore uncommitted local changes before merge" />
 
                 <ui:Label name="error-label" text="" class="git-merge-error rex-hidden" />
             </ui:VisualElement>

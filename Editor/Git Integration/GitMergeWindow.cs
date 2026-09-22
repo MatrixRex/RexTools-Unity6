@@ -47,8 +47,8 @@ namespace RexTools.GitIntegration.Editor
         public static void Open(string targetBranch, string defaultSourceBranch = null, Action onMerged = null)
         {
             var window = GetWindow<GitMergeWindow>(true, "Merge Branch", true);
-            window.minSize = new Vector2(420, 390);
-            window.maxSize = new Vector2(580, 480);
+            window.minSize = new Vector2(400, 410);
+            window.maxSize = new Vector2(560, 490);
             window.currentTargetBranch = targetBranch ?? "";
             window.onMergeCompletedCallback = onMerged;
             window.Initialize(defaultSourceBranch);

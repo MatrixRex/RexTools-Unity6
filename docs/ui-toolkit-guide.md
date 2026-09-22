@@ -397,6 +397,86 @@ public void CreateGUI()
 }
 ```
 
+## 13. Standardized Modal Dialog & Popup Layout Structure (MANDATORY)
 
+To prevent misaligned form controls, crooked labels, and inconsistent button rows across new utility/modal windows, all dialog windows MUST follow this standardized layout hierarchy and styling contract.
 
+### The Alignment Pitfall
+In Unity UI Toolkit, different controls have different internal margins:
+- `BaseField` (`TextField`, `DropdownField`, etc.) puts `.unity-base-field__label` on the left.
+- `Toggle` puts `.unity-toggle__input` with a default `margin-left: 3px` and variable padding.
+- Standalone `Label` elements in custom rows have no default right margin.
+- If labels do not have an identical fixed `width`, `min-width`, `max-width`, and `margin-right`, controls stagger horizontally across lines.
 
+### Visual & Architectural Rules
+1. **Root Container:** Always use `class="rex-root-padding rex-modal-root"` with `style="flex-grow: 1; justify-content: space-between;"`. Wrap form content in a top container, and action buttons in a bottom row.
+2. **Standard Label Width:** All form labels within a dialog (`.unity-base-field__label`, `.unity-toggle__label`, and static descriptor labels) MUST have an identical width:
+   ```css
+   .rex-form-field > .unity-base-field__label,
+   .rex-form-toggle > .unity-toggle__label,
+   .rex-form-label {
+       width: 110px;
+       min-width: 110px;
+       max-width: 110px;
+       margin-right: 6px;
+       -unity-font-style: normal;
+       font-size: 11px;
+       color: rgb(180, 180, 180);
+       -unity-text-align: middle-left;
+       flex-shrink: 0;
+   }
+   ```
+3. **Toggle Checkmark Alignment:** Always zero out the toggle input's margins and paddings so the checkmark starts at the exact same X coordinate as text and dropdown fields:
+   ```css
+   .rex-form-toggle > .unity-toggle__input {
+       margin-left: 0;
+       padding-left: 0;
+   }
+   ```
+4. **Concise Toggle Labels:** Since the label width is `110px`, toggle labels MUST be short and concise (e.g., `Fetch Remote`, `Auto-Stash`, `Checkout Branch`). Use the `tooltip="..."` attribute on the Toggle for long descriptions.
+5. **Button Row Spacing:** The dialog action row at the bottom must use `.rex-modal-btn-row`:
+   - Cancel button: `.rex-modal-cancel-btn` (`flex-grow: 1; height: 32px; margin-right: 4px;`)
+   - Primary action button: `.rex-modal-submit-btn` (`flex-grow: 2; height: 32px; margin-left: 4px;`)
+
+### Standard Modal UXML Template
+```xml
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement class="rex-root-padding rex-modal-root" style="flex-grow: 1; justify-content: space-between;">
+        <ui:VisualElement>
+            <!-- 1. Header -->
+            <ui:VisualElement class="rex-header-row">
+                <ui:VisualElement class="rex-header-stack">
+                    <ui:Label text="REXTOOLS" class="rex-brand-label" />
+                    <ui:Label text="Dialog Title" class="rex-tool-title" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- 2. Settings Box -->
+            <ui:VisualElement class="rex-box" style="margin-top: 10px;">
+                <ui:Label text="CONFIGURATION" class="rex-section-label" />
+
+                <!-- Static descriptor row -->
+                <ui:VisualElement class="rex-row" style="margin-bottom: 8px;">
+                    <ui:Label text="Target:" class="rex-form-label" />
+                    <ui:Label text="main" style="-unity-font-style: bold; color: rgb(102, 230, 130);" />
+                </ui:VisualElement>
+
+                <!-- Input fields -->
+                <ui:TextField name="name-field" label="Name" class="rex-form-field" />
+                <ui:DropdownField name="type-field" label="Type" class="rex-form-field" />
+
+                <!-- Toggles -->
+                <ui:Toggle name="option-toggle" label="Option Enabled" value="true" class="rex-form-toggle" tooltip="Extended description goes in the tooltip." />
+
+                <ui:Label name="error-label" text="" style="color: rgb(255, 100, 100); font-size: 10px; margin-top: 4px;" class="rex-hidden" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 3. Action Buttons -->
+        <ui:VisualElement class="rex-row rex-modal-btn-row">
+            <ui:Button name="cancel-btn" text="CANCEL" class="rex-button rex-modal-cancel-btn" />
+            <ui:Button name="submit-btn" text="CONFIRM" class="rex-action-button rex-action-button--pack rex-modal-submit-btn" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
+```

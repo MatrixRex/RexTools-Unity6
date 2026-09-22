@@ -16,6 +16,11 @@ All tools open via `Tools/Rex Tools/<Tool Name>` (see `readme.md` for full list)
 - **Icons:** 1x in `Editor/Icons/{Name}.png`, 2x in `Editor/Icons/{Name}@2x.png`
 - **Namespaces** follow folder paths (e.g. `RexTools.BatchMaterialEditor.Editor.Tabs`, `RexTools.AutoLODSetup.Editor`)
 - **Architecture files:** Smaller, utility-focused tools can remain single-file. However, larger/complex tools should split visual layout (.uxml), styling (.uss), and code-behind (.cs) to improve readability and support future feature expansions.
+- **Window & Form Layout Alignment (MANDATORY):** All windows, popups, and modal dialogs must follow the alignment rules in `design.md` and `docs/ui-toolkit-guide.md` section 13.
+  1. **Label Width:** All form labels (`.unity-base-field__label`, `.unity-toggle__label`, and descriptor labels like `.rex-form-label`) within a section/window must share the exact same width (`110px`, `min-width: 110px`, `max-width: 110px`, `margin-right: 6px`, `flex-shrink: 0`).
+  2. **Toggle Alignment:** All `Toggle` fields must reset input margins (`.unity-toggle__input { margin-left: 0; padding-left: 0; }`) so checkmarks align perfectly with dropdowns/inputs. Keep toggle labels concise (1-2 words) so they do not wrap/clip; place long descriptions in `tooltip`.
+  3. **Dialog Structure:** Modal dialogs must use root `.rex-root-padding rex-modal-root` (`flex-grow: 1; justify-content: space-between;`) with top content and bottom action buttons (`.rex-modal-btn-row`: Cancel `flex-grow: 1; height: 32px;`, Primary action `flex-grow: 2; height: 32px;`).
+  4. **Reusable Classes:** Always use or extend `.rex-form-field`, `.rex-form-toggle`, `.rex-form-label`, `.rex-modal-root`, and `.rex-modal-btn-row` from `Editor/RexToolsStyles.uss`.
 
 ## Commands
 

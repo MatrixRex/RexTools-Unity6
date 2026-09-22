@@ -16,9 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git Integration: Added conflict status badges (`[!C]`), visual "Resolve ▾" buttons, and right-click context menus on conflicted files in both hierarchical tree and flat list views with actions (*Resolve with Ours*, *Resolve with Theirs*, *Mark as Resolved*, and *Open in External Editor*).
 - Git Integration: Added `GitRunner` merge automation methods (`IsMergeInProgressAsync`, `GetMergeHeadInfoAsync`, `GetConflictedFilesAsync`, `GetIncomingCommitCountAsync`, `GetIncomingCommitsPreviewAsync`, `CanFastForwardAsync`, `FetchBranchAsync`, `MergeBranchAsync`, `AbortMergeAsync`, `ContinueMergeAsync`, `ResolveConflictWithOursAsync`, `ResolveConflictWithTheirsAsync`, `MarkConflictResolvedAsync`, `ResolveAllConflictsAsync`).
 - Git Integration: Added project window focusing and pinging when clicking a file in the changed files list (both hierarchical tree and flat list views), automatically verifying file existence on disk, resolving package/asset paths, and bringing the Project window into focus.
+- Styles: Added standardized form and modal dialog classes (`.rex-modal-root`, `.rex-form-field`, `.rex-form-toggle`, `.rex-form-label`, `.rex-modal-btn-row`, `.rex-modal-cancel-btn`, `.rex-modal-submit-btn`) in `RexToolsStyles.uss` to enforce pixel-perfect control alignment across all tools.
+- Architecture: Added mandatory Window & Form Layout Alignment rules in `AGENTS.md`, `design.md`, and `docs/ui-toolkit-guide.md` (Section 13) to prevent future misaligned controls and staggered labels.
 
 ### Changed
 - Git Integration: Converted bottom Operations box into a dedicated Commit and Staging section, hiding it cleanly when inspecting History or Branches tabs.
+
+### Fixed
+- Git Integration: Fixed layout and control alignment in `GitMergeWindow` (`GitMergeWindow.uxml` and `GitIntegrationStyles.uss`), synchronizing label widths to 110px, zeroing toggle input margins, organizing merge options logically, and adding descriptive tooltips.
 
 
 ## [0.6.4] - 2026-09-16
