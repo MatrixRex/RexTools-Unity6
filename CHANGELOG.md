@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Git Integration: Relocated repository-level actions (Fetch, Pull, Push) directly into the top Repository Status box, ensuring they remain visible and accessible across all tabs (Changes, History, Branches).
+- Git Integration: Added branch merging support with dedicated "Merge" buttons beside each non-current local and remote branch row in the Branches tab.
+- Git Integration: Added modal dialog `GitMergeWindow` (`GitMergeWindow.cs` & `.uxml`) with real-time incoming commit preview, commit count, fast-forward capability badges, pre-merge remote fetch option, merge strategy selection (Default, No Fast-Forward, Squash), and working tree auto-stash protection.
+- Git Integration: Added automatic pre-merge fetching to pull latest remote commits before executing the merge.
+- Git Integration: Added comprehensive merge conflict handling in `GitIntegrationWindow` with an interactive conflict banner showing conflicted file count, "Abort Merge" (`git merge --abort`), "Complete Merge" (`git commit --no-edit`), and batch "Resolve All (Ours)" / "Resolve All (Theirs)" shortcuts.
+- Git Integration: Added conflict status badges (`[!C]`), visual "Resolve ▾" buttons, and right-click context menus on conflicted files in both hierarchical tree and flat list views with actions (*Resolve with Ours*, *Resolve with Theirs*, *Mark as Resolved*, and *Open in External Editor*).
+- Git Integration: Added `GitRunner` merge automation methods (`IsMergeInProgressAsync`, `GetMergeHeadInfoAsync`, `GetConflictedFilesAsync`, `GetIncomingCommitCountAsync`, `GetIncomingCommitsPreviewAsync`, `CanFastForwardAsync`, `FetchBranchAsync`, `MergeBranchAsync`, `AbortMergeAsync`, `ContinueMergeAsync`, `ResolveConflictWithOursAsync`, `ResolveConflictWithTheirsAsync`, `MarkConflictResolvedAsync`, `ResolveAllConflictsAsync`).
+- Git Integration: Added project window focusing and pinging when clicking a file in the changed files list (both hierarchical tree and flat list views), automatically verifying file existence on disk, resolving package/asset paths, and bringing the Project window into focus.
+
+### Changed
+- Git Integration: Converted bottom Operations box into a dedicated Commit and Staging section, hiding it cleanly when inspecting History or Branches tabs.
+
 
 ## [0.6.4] - 2026-09-16
 

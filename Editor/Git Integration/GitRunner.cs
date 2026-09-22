@@ -24,6 +24,39 @@ namespace RexTools.GitIntegration.Editor
     }
 
     /// <summary>
+    /// Git merge strategy options.
+    /// </summary>
+    public enum GitMergeStrategy
+    {
+        Default,        // Standard merge (fast-forward if possible)
+        NoFastForward,  // --no-ff (always create a merge commit)
+        Squash          // --squash (combine commits into working tree)
+    }
+
+    /// <summary>
+    /// Result outcome of a Git merge attempt.
+    /// </summary>
+    public enum GitMergeResult
+    {
+        Success,
+        FastForward,
+        AlreadyUpToDate,
+        Conflicts,
+        Failed
+    }
+
+    /// <summary>
+    /// Options for configuring a Git merge operation.
+    /// </summary>
+    public class GitMergeOptions
+    {
+        public bool FetchBeforeMerge { get; set; } = true;
+        public GitMergeStrategy Strategy { get; set; } = GitMergeStrategy.Default;
+        public bool AutoStash { get; set; } = true;
+        public string CommitMessage { get; set; }
+    }
+
+    /// <summary>
     /// Static helper class for detecting Git repositories and running Git commands asynchronously.
     /// </summary>
     [InitializeOnLoad]
@@ -1008,6 +1041,401 @@ namespace RexTools.GitIntegration.Editor
                         list.Add(line);
                     }
                 }).ContinueWith(t => list);
+        }
+
+        /// <summary>
+        /// Checks whether a merge is currently in progress (e.g. paused due to conflicts).
+        /// </summary>
+        public static async Task<bool> IsMergeInProgressAsync()
+        {
+            if (!HasGitRepository()) return false;
+            int exitCode = await RunCommandAsync("rev-parse -q --verify MERGE_HEAD", null, null);
+            return exitCode == 0;
+        }
+
+        /// <summary>
+        /// Retrieves information about the commit/branch currently being merged.
+        /// </summary>
+        public static async Task<string> GetMergeHeadInfoAsync()
+        {
+            if (!HasGitRepository()) return "";
+            string repoRoot = FindRepositoryRoot();
+            if (string.IsNullOrEmpty(repoRoot)) return "";
+
+            string mergeMsgPath = Path.Combine(repoRoot, ".git", "MERGE_MSG");
+            if (File.Exists(mergeMsgPath))
+            {
+                try
+                {
+                    string firstLine = File.ReadLines(mergeMsgPath).FirstOrDefault() ?? "";
+                    if (!string.IsNullOrWhiteSpace(firstLine))
+                    {
+                        return firstLine.Trim();
+                    }
+                }
+                catch { }
+            }
+
+            string sha = "";
+            await RunCommandAsync("rev-parse -q --short MERGE_HEAD", line => sha = line.Trim(), null);
+            return string.IsNullOrEmpty(sha) ? "Unknown" : $"commit {sha}";
+        }
+
+        /// <summary>
+        /// Retrieves the list of clean file paths currently having unresolved merge conflicts.
+        /// </summary>
+        public static async Task<List<string>> GetConflictedFilesAsync()
+        {
+            var list = new List<string>();
+            if (!HasGitRepository()) return list;
+
+            await RunCommandAsync("diff --name-only --diff-filter=U", line =>
+            {
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    list.Add(UnquotePath(line.Trim()).Replace("\\", "/"));
+                }
+            }, null);
+
+            return list;
+        }
+
+        /// <summary>
+        /// Counts incoming commits from the source branch that are not in current HEAD.
+        /// </summary>
+        public static async Task<int> GetIncomingCommitCountAsync(string sourceBranch)
+        {
+            if (!HasGitRepository() || string.IsNullOrEmpty(sourceBranch)) return 0;
+            int count = 0;
+            await RunCommandAsync($"rev-list --count HEAD..\"{sourceBranch}\"", line =>
+            {
+                if (int.TryParse(line.Trim(), out int val))
+                {
+                    count = val;
+                }
+            }, null);
+            return count;
+        }
+
+        /// <summary>
+        /// Retrieves short one-line summaries of incoming commits from the source branch.
+        /// </summary>
+        public static async Task<List<string>> GetIncomingCommitsPreviewAsync(string sourceBranch, int maxCount = 5)
+        {
+            var list = new List<string>();
+            if (!HasGitRepository() || string.IsNullOrEmpty(sourceBranch)) return list;
+            await RunCommandAsync($"log --oneline -n {maxCount} HEAD..\"{sourceBranch}\"", line =>
+            {
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    list.Add(line.Trim());
+                }
+            }, null);
+            return list;
+        }
+
+        /// <summary>
+        /// Checks whether the target branch can be fast-forward merged into current HEAD.
+        /// </summary>
+        public static async Task<bool> CanFastForwardAsync(string sourceBranch)
+        {
+            if (!HasGitRepository() || string.IsNullOrEmpty(sourceBranch)) return false;
+            int exitCode = await RunCommandAsync($"merge-base --is-ancestor HEAD \"{sourceBranch}\"", null, null);
+            return exitCode == 0;
+        }
+
+        /// <summary>
+        /// Fetches updates for a specific branch or the default remote repository.
+        /// </summary>
+        public static async Task<(bool success, string errorOutput)> FetchBranchAsync(string branchName = null, Action<string> onOutput = null, Action<string> onError = null)
+        {
+            if (!HasGitRepository()) return (false, "No Git repository found.");
+            string error = "";
+            void HandleError(string err)
+            {
+                if (!string.IsNullOrEmpty(err))
+                {
+                    error += (string.IsNullOrEmpty(error) ? "" : "\n") + err;
+                }
+                onError?.Invoke(err);
+            }
+
+            string cmd = "fetch";
+            if (!string.IsNullOrEmpty(branchName))
+            {
+                if (branchName.Contains("/"))
+                {
+                    int slash = branchName.IndexOf('/');
+                    string remote = branchName.Substring(0, slash);
+                    string remoteBranch = branchName.Substring(slash + 1);
+                    cmd = $"fetch {remote} \"{remoteBranch}\"";
+                }
+                else
+                {
+                    var localBranches = await GetLocalBranchesDetailedAsync();
+                    var bInfo = localBranches.FirstOrDefault(b => b.Name.Equals(branchName, StringComparison.OrdinalIgnoreCase));
+                    if (bInfo != null && bInfo.HasUpstream && bInfo.Upstream.Contains("/"))
+                    {
+                        int slash = bInfo.Upstream.IndexOf('/');
+                        string remote = bInfo.Upstream.Substring(0, slash);
+                        string remoteBranch = bInfo.Upstream.Substring(slash + 1);
+                        cmd = $"fetch {remote} \"{remoteBranch}\"";
+                    }
+                    else
+                    {
+                        cmd = "fetch";
+                    }
+                }
+            }
+
+            int exitCode = await RunCommandAsync(cmd, onOutput, HandleError);
+            return (exitCode == 0, error);
+        }
+
+        /// <summary>
+        /// Executes a Git merge of sourceBranch into current HEAD with support for pre-fetch, strategy, and auto-stash.
+        /// </summary>
+        public static async Task<(GitMergeResult result, string message)> MergeBranchAsync(
+            string branchName, 
+            GitMergeOptions options, 
+            Action<string> onOutput = null, 
+            Action<string> onError = null)
+        {
+            if (!HasGitRepository()) return (GitMergeResult.Failed, "No Git repository found.");
+            if (options == null) options = new GitMergeOptions();
+
+            // 1. Fetch latest if requested
+            if (options.FetchBeforeMerge)
+            {
+                onOutput?.Invoke($"> Fetching latest updates for '{branchName}'...");
+                var (fetchSuccess, fetchErr) = await FetchBranchAsync(branchName, onOutput, onError);
+                if (!fetchSuccess)
+                {
+                    onOutput?.Invoke($"Warning: Fetch returned warnings or failed ({fetchErr}). Continuing merge with available refs.");
+                }
+            }
+
+            // 2. Check for uncommitted working tree changes
+            int modifiedCount = await GetModifiedFilesCountAsync();
+            bool didStash = false;
+            if (modifiedCount > 0)
+            {
+                if (options.AutoStash)
+                {
+                    onOutput?.Invoke("> Stashing uncommitted local changes before merge...");
+                    int stashExit = await RunCommandAsync("stash push -m \"RexTools auto-stash before merge\"", onOutput, onError);
+                    if (stashExit != 0)
+                    {
+                        return (GitMergeResult.Failed, "Failed to auto-stash uncommitted local changes.");
+                    }
+                    didStash = true;
+                }
+                else
+                {
+                    return (GitMergeResult.Failed, "Working tree has uncommitted local changes. Please commit or stash them before merging.");
+                }
+            }
+
+            // 3. Build merge arguments
+            string mergeArgs = "merge";
+            if (options.Strategy == GitMergeStrategy.NoFastForward)
+            {
+                mergeArgs += " --no-ff";
+            }
+            else if (options.Strategy == GitMergeStrategy.Squash)
+            {
+                mergeArgs += " --squash";
+            }
+
+            if (!string.IsNullOrEmpty(options.CommitMessage))
+            {
+                string escapedMsg = options.CommitMessage.Replace("\"", "\\\"");
+                mergeArgs += $" -m \"{escapedMsg}\"";
+            }
+
+            mergeArgs += $" \"{branchName}\"";
+
+            onOutput?.Invoke($"> git {mergeArgs}");
+            var outputLines = new List<string>();
+            int exitCode = await RunCommandAsync(mergeArgs,
+                line => { onOutput?.Invoke(line); outputLines.Add(line); },
+                line => { onError?.Invoke(line); outputLines.Add(line); }
+            );
+
+            // 4. Check for merge conflicts
+            bool hasConflicts = await IsMergeInProgressAsync();
+            if (hasConflicts)
+            {
+                string stashNote = didStash 
+                    ? "\n(Note: Your local changes are safely stored in Git stash. They can be popped after conflicts are resolved.)" 
+                    : "";
+                return (GitMergeResult.Conflicts, $"Merge conflict detected while merging '{branchName}'. Please resolve the conflicts and complete the merge.{stashNote}");
+            }
+
+            // 5. Restore stash if merge succeeded without conflict
+            if (didStash)
+            {
+                onOutput?.Invoke("> Restoring stashed local changes...");
+                int popExit = await RunCommandAsync("stash pop", onOutput, onError);
+                if (popExit != 0)
+                {
+                    onOutput?.Invoke("Warning: Could not automatically pop stash cleanly. Your stash remains preserved in 'git stash list'.");
+                }
+            }
+
+            if (exitCode == 0)
+            {
+                bool alreadyUpToDate = outputLines.Any(l => l.IndexOf("Already up to date", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (alreadyUpToDate)
+                {
+                    return (GitMergeResult.AlreadyUpToDate, $"Already up to date with '{branchName}'.");
+                }
+
+                bool fastForward = outputLines.Any(l => l.IndexOf("Fast-forward", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (fastForward)
+                {
+                    return (GitMergeResult.FastForward, $"Fast-forward merge of '{branchName}' completed successfully.");
+                }
+
+                return (GitMergeResult.Success, $"Successfully merged '{branchName}'.");
+            }
+
+            string errSummary = outputLines.Count > 0 ? string.Join("\n", outputLines.TakeLast(5)) : "Merge command failed.";
+            return (GitMergeResult.Failed, errSummary);
+        }
+
+        /// <summary>
+        /// Aborts an in-progress merge and restores the pre-merge state.
+        /// </summary>
+        public static async Task<(bool success, string errorOutput)> AbortMergeAsync(Action<string> onOutput = null, Action<string> onError = null)
+        {
+            if (!HasGitRepository()) return (false, "No Git repository found.");
+            string error = "";
+            void HandleError(string err)
+            {
+                if (!string.IsNullOrEmpty(err))
+                {
+                    error += (string.IsNullOrEmpty(error) ? "" : "\n") + err;
+                }
+                onError?.Invoke(err);
+            }
+
+            onOutput?.Invoke("> git merge --abort");
+            int exitCode = await RunCommandAsync("merge --abort", onOutput, HandleError);
+            return (exitCode == 0, error);
+        }
+
+        /// <summary>
+        /// Completes an in-progress merge after all conflicts have been resolved.
+        /// </summary>
+        public static async Task<(bool success, string errorOutput)> ContinueMergeAsync(string commitMessage = null, Action<string> onOutput = null, Action<string> onError = null)
+        {
+            if (!HasGitRepository()) return (false, "No Git repository found.");
+            
+            var conflicts = await GetConflictedFilesAsync();
+            if (conflicts.Count > 0)
+            {
+                return (false, $"Cannot complete merge: {conflicts.Count} file(s) still have unresolved conflicts.");
+            }
+
+            string error = "";
+            void HandleError(string err)
+            {
+                if (!string.IsNullOrEmpty(err))
+                {
+                    error += (string.IsNullOrEmpty(error) ? "" : "\n") + err;
+                }
+                onError?.Invoke(err);
+            }
+
+            string cmd = string.IsNullOrEmpty(commitMessage)
+                ? "commit --no-edit"
+                : $"commit -m \"{commitMessage.Replace("\"", "\\\"")}\"";
+
+            onOutput?.Invoke($"> git {cmd}");
+            int exitCode = await RunCommandAsync(cmd, onOutput, HandleError);
+            return (exitCode == 0, error);
+        }
+
+        /// <summary>
+        /// Resolves a conflicting file by checking out 'ours' (current branch version) and staging it.
+        /// </summary>
+        public static async Task<bool> ResolveConflictWithOursAsync(string cleanPath)
+        {
+            if (!HasGitRepository() || string.IsNullOrEmpty(cleanPath)) return false;
+            string repoRoot = FindRepositoryRoot();
+            var paths = new List<string> { cleanPath };
+            if (!cleanPath.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+            {
+                string metaPath = Path.Combine(repoRoot, cleanPath + ".meta");
+                if (File.Exists(metaPath)) paths.Add(cleanPath + ".meta");
+            }
+
+            foreach (var p in paths)
+            {
+                await RunCommandAsync($"checkout --ours -- \"{p}\"", null, null);
+                await RunCommandAsync($"add -- \"{p}\"", null, null);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Resolves a conflicting file by checking out 'theirs' (incoming branch version) and staging it.
+        /// </summary>
+        public static async Task<bool> ResolveConflictWithTheirsAsync(string cleanPath)
+        {
+            if (!HasGitRepository() || string.IsNullOrEmpty(cleanPath)) return false;
+            string repoRoot = FindRepositoryRoot();
+            var paths = new List<string> { cleanPath };
+            if (!cleanPath.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+            {
+                string metaPath = Path.Combine(repoRoot, cleanPath + ".meta");
+                if (File.Exists(metaPath)) paths.Add(cleanPath + ".meta");
+            }
+
+            foreach (var p in paths)
+            {
+                await RunCommandAsync($"checkout --theirs -- \"{p}\"", null, null);
+                await RunCommandAsync($"add -- \"{p}\"", null, null);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Marks a conflicting file as resolved by staging it.
+        /// </summary>
+        public static async Task<bool> MarkConflictResolvedAsync(string cleanPath)
+        {
+            if (!HasGitRepository() || string.IsNullOrEmpty(cleanPath)) return false;
+            string repoRoot = FindRepositoryRoot();
+            var paths = new List<string> { cleanPath };
+            if (!cleanPath.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+            {
+                string metaPath = Path.Combine(repoRoot, cleanPath + ".meta");
+                if (File.Exists(metaPath)) paths.Add(cleanPath + ".meta");
+            }
+
+            foreach (var p in paths)
+            {
+                await RunCommandAsync($"add -- \"{p}\"", null, null);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Resolves all currently conflicted files using either 'ours' or 'theirs'.
+        /// </summary>
+        public static async Task<bool> ResolveAllConflictsAsync(bool useOurs)
+        {
+            var conflicts = await GetConflictedFilesAsync();
+            foreach (var file in conflicts)
+            {
+                if (useOurs)
+                    await ResolveConflictWithOursAsync(file);
+                else
+                    await ResolveConflictWithTheirsAsync(file);
+            }
+            return true;
         }
     }
 }

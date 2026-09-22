@@ -84,8 +84,26 @@
 .git-row-prefix--added {
     color: rgb(77, 204, 102);
 }
+.git-row-prefix--conflict {
+    color: rgb(255, 75, 75);
+    background-color: rgba(255, 50, 50, 0.2);
+    border-radius: 2px;
+}
 .git-row-prefix--fallback {
     color: rgb(204, 204, 204);
+}
+.git-conflict-resolve-btn {
+    height: 18px;
+    font-size: 9px;
+    padding-left: 6px;
+    padding-right: 6px;
+    margin-left: 6px;
+    background-color: rgba(255, 160, 50, 0.2);
+    border-color: rgba(255, 160, 50, 0.5);
+    color: rgb(255, 190, 100);
+}
+.git-conflict-resolve-btn:hover {
+    background-color: rgba(255, 160, 50, 0.35);
 }
 .git-row-icon {
     width: 16px;
@@ -490,5 +508,242 @@
     padding-right: 10px;
     margin-left: 4px;
 }
+
+/* Repo Actions Row in Repository Status Box */
+.git-repo-actions-row {
+    flex-direction: row;
+    margin-top: 6px;
+    margin-bottom: 2px;
+}
+
+.git-repo-action-btn {
+    flex-grow: 1;
+    height: 26px;
+    font-size: 11px;
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+/* Branch Item Merge Button */
+.git-branch-merge-btn {
+    background-color: rgba(100, 160, 255, 0.15);
+    border-color: rgba(100, 160, 255, 0.4);
+    color: rgb(140, 190, 255);
+}
+
+.git-branch-merge-btn:hover {
+    background-color: rgba(100, 160, 255, 0.3);
+}
+
+/* Merge Conflict Banner */
+.git-conflict-banner {
+    background-color: rgba(230, 100, 30, 0.12);
+    border-width: 1px;
+    border-color: rgba(255, 140, 40, 0.5);
+    border-radius: 4px;
+    padding: 8px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.git-conflict-header-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.git-conflict-title {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: rgb(255, 160, 60);
+}
+
+.git-conflict-badge {
+    font-size: 9px;
+    background-color: rgba(255, 80, 80, 0.3);
+    color: rgb(255, 120, 120);
+    border-width: 1px;
+    border-color: rgba(255, 80, 80, 0.6);
+    border-radius: 3px;
+    padding: 1px 6px;
+}
+
+.git-conflict-desc {
+    font-size: 10px;
+    color: rgb(220, 220, 220);
+    margin-bottom: 6px;
+    white-space: normal;
+}
+
+.git-conflict-btn-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.git-conflict-btn {
+    height: 22px;
+    font-size: 9px;
+    padding-left: 8px;
+    padding-right: 8px;
+    margin-right: 4px;
+}
+
+.git-conflict-btn--abort {
+    background-color: rgba(220, 60, 60, 0.25);
+    border-color: rgba(220, 60, 60, 0.6);
+    color: rgb(255, 140, 140);
+}
+
+.git-conflict-btn--abort:hover {
+    background-color: rgba(220, 60, 60, 0.45);
+}
+
+.git-conflict-btn--complete {
+    margin-left: auto;
+    margin-right: 0;
+}
+
+/* GitMergeWindow styles */
+.git-merge-window-root {
+    flex-grow: 1;
+    justify-content: space-between;
+}
+
+.git-merge-box {
+    margin-top: 8px;
+}
+
+.git-merge-target-row {
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.git-merge-field-label {
+    width: 110px;
+    min-width: 110px;
+    font-size: 11px;
+    color: rgb(180, 180, 180);
+}
+
+.git-merge-target-badge {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: rgb(102, 230, 130);
+    background-color: rgba(77, 204, 102, 0.15);
+    border-width: 1px;
+    border-color: rgba(77, 204, 102, 0.4);
+    border-radius: 3px;
+    padding: 2px 8px;
+}
+
+.git-merge-field {
+    margin-bottom: 8px;
+}
+
+.git-merge-field > .unity-base-field__label,
+.git-merge-toggle > .unity-toggle__label {
+    width: 150px;
+    min-width: 150px;
+    font-size: 11px;
+    color: rgb(180, 180, 180);
+}
+
+.git-merge-toggle {
+    margin-bottom: 6px;
+    align-items: center;
+}
+
+.git-merge-preview-box {
+    background-color: rgb(30, 30, 30);
+    border-width: 1px;
+    border-color: rgb(50, 50, 50);
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+}
+
+.git-merge-preview-header-row {
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.git-merge-preview-title {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: rgb(180, 180, 180);
+}
+
+.git-merge-ff-badge {
+    font-size: 9px;
+    border-radius: 3px;
+    padding: 1px 6px;
+    border-width: 1px;
+}
+
+.git-merge-ff-badge--can-ff {
+    background-color: rgba(77, 204, 102, 0.2);
+    color: rgb(120, 240, 140);
+    border-color: rgba(77, 204, 102, 0.4);
+}
+
+.git-merge-ff-badge--needs-merge {
+    background-color: rgba(255, 179, 51, 0.2);
+    color: rgb(255, 190, 80);
+    border-color: rgba(255, 179, 51, 0.4);
+}
+
+.git-merge-commits-scroll {
+    max-height: 80px;
+    min-height: 40px;
+}
+
+.git-merge-commit-item {
+    font-size: 10px;
+    color: rgb(200, 200, 200);
+    margin-bottom: 2px;
+    font-family: Consolas, Courier, monospace;
+}
+
+.git-merge-commit-item-empty {
+    font-size: 10px;
+    color: rgb(130, 130, 130);
+    font-style: italic;
+}
+
+.git-merge-commit-item-more {
+    font-size: 9px;
+    color: rgb(140, 140, 140);
+    margin-top: 2px;
+}
+
+.git-merge-error {
+    color: rgb(255, 100, 100);
+    font-size: 10px;
+    margin-top: 4px;
+    white-space: normal;
+}
+
+.git-merge-btn-row {
+    margin-top: 10px;
+    align-items: center;
+}
+
+.git-merge-cancel-btn {
+    flex-grow: 1;
+    height: 32px;
+    margin-right: 4px;
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.git-merge-submit-btn {
+    flex-grow: 2;
+    height: 32px;
+    margin-left: 4px;
+    font-size: 11px;
+}
+
 
 

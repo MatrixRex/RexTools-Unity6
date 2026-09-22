@@ -99,16 +99,17 @@ A lightweight, background-threaded Git client built directly into the Unity Edit
 *   **Usage**:
     1.  Look at the Unity play controls bar to see the current active branch (e.g., `Git: main`). Left-click to open the full window, or right-click to access the quick branch switcher and "+ Create New Branch..." menu.
     2.  Open via the toolbar indicator or `Tools > Rex Tools > Git Integration`.
-    3.  View your current active branch and synchronization status (Ahead / Behind / Unpublished) in the Repository Status section.
-    4.  Navigate to the **Branches** tab to search and filter branches via `RexSearchBar`, view current branch status (pinned at the top), click `+ New Branch` to create and optionally checkout a new branch, switch branches, delete local branches (with unmerged safeguards), or checkout remote branches.
-    5.  Navigate to the **History** tab to inspect commit logs with a GPU-accelerated multi-colored branch graph, circular commit nodes, relative dates, and one-click SHA clipboard copying.
-    6.  Right-click any file or folder in the Project view and choose **Commit Selected** or **Commit Selected with Dependencies** to automatically open the Git Integration window with those assets and their dependencies checked.
-    7.  The changed files list defaults to the **Tree View** tab, showing modified files grouped under their parent folders. Collapse/expand folders using their arrows.
-    8.  Use the **Expand All** and **Collapse All** buttons to quickly manage the folder tree view.
-    9.  Checking/unchecking folder checkboxes recursively updates all files and subfolders nested inside.
-    10. Toggle to the **List View** tab to view files in a flat list layout.
-    11. Use **Fetch**, **Pull**, and **Push** buttons to sync with remote branches (automatic upstream tracking setup prompt for new local branches).
-    12. Enter a commit message and click **COMMIT SELECTED** to stage and commit checked files, or click **DISCARD SELECTED** to discard their local changes.
+    3.  View your current active branch, synchronization status (Ahead / Behind / Unpublished), and use repo action buttons (**Fetch**, **Pull**, and **Push**) located directly in the Repository Status box to sync with remote tracking branches from any tab.
+    4.  Navigate to the **Branches** tab to search and filter branches via `RexSearchBar`, view current branch status (pinned at the top), click `+ New Branch` to create and optionally checkout a new branch, switch branches, delete local branches (with unmerged safeguards), checkout remote branches, or click **Merge** beside any branch to merge it into the current branch.
+    5.  The **Merge Branch** window provides a live preview of incoming commits, shows fast-forward capability badges, supports auto-stashing dirty working tree changes, and automatically fetches latest remote commits before merging.
+    6.  When merge conflicts occur, an interactive **Merge In Progress** banner appears with unresolved conflict counts, quick **Resolve All (Ours)** and **Resolve All (Theirs)** shortcuts, an **Abort Merge** safe escape hatch, and **Complete Merge**. Conflicted files are highlighted with `[!C]` badges and include inline **Resolve ▾** menus and right-click context options.
+    7.  Navigate to the **History** tab to inspect commit logs with a GPU-accelerated multi-colored branch graph, circular commit nodes, relative dates, and one-click SHA clipboard copying.
+    8.  Right-click any file or folder in the Project view and choose **Commit Selected** or **Commit Selected with Dependencies** to automatically open the Git Integration window with those assets and their dependencies checked.
+    9.  The changed files list defaults to the **Tree View** tab, showing modified files grouped under their parent folders. Collapse/expand folders using their arrows.
+    10. Use the **Expand All** and **Collapse All** buttons to quickly manage the folder tree view.
+    11. Checking/unchecking folder checkboxes recursively updates all files and subfolders nested inside.
+    12. Toggle to the **List View** tab to view files in a flat list layout.
+    13. In the bottom **Commit** box, enter a commit message and click **COMMIT SELECTED** to stage and commit checked files, or click **DISCARD SELECTED** to discard their local changes.
 
 ### 🎨 Batch Material Processor
 A utility for bulk-assigning texture maps to multiple materials at once. It automatically finds texture files inside a directory using intelligent suffix and token boundary matching, supports drag-and-drop for materials, prefabs, 3D models, and folders, allows binding textures directly or sharing maps between slots, provides a dry-run preview, and applies the target shader and matched textures in one click.

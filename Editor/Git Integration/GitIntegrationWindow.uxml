@@ -23,6 +23,27 @@
                 <ui:Label name="branch-status-label" text="--" class="git-branch-info-value" />
             </ui:VisualElement>
             <ui:Label name="sync-status-label" text="Sync: --" class="git-sync-status" />
+            <ui:VisualElement class="rex-row git-repo-actions-row">
+                <ui:Button name="fetch-btn" text="Fetch" tooltip="Fetch updates from remote tracking branch" class="git-repo-action-btn" />
+                <ui:Button name="pull-btn" text="Pull" tooltip="Integrates remote branch updates to local" class="git-repo-action-btn" />
+                <ui:Button name="push-btn" text="Push" tooltip="Upload committed changes to remote repository" class="git-repo-action-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Merge In Progress / Conflict Banner -->
+        <ui:VisualElement name="merge-conflict-banner" class="rex-box git-conflict-banner rex-hidden">
+            <ui:VisualElement class="git-conflict-header-row">
+                <ui:Label text="⚠️ MERGE IN PROGRESS" class="git-conflict-title" />
+                <ui:VisualElement style="flex-grow: 1;" />
+                <ui:Label name="conflict-count-badge" text="0 conflicts" class="git-conflict-badge" />
+            </ui:VisualElement>
+            <ui:Label name="conflict-desc-label" text="Merge is paused due to conflicts. Resolve all conflicts and complete merge, or abort." class="git-conflict-desc" />
+            <ui:VisualElement class="rex-row git-conflict-btn-row">
+                <ui:Button name="abort-merge-btn" text="Abort Merge" tooltip="Cancel merge and return to pre-merge state" class="rex-button git-conflict-btn git-conflict-btn--abort" />
+                <ui:Button name="resolve-ours-btn" text="Resolve All: Ours" tooltip="Resolve all conflicts using current branch" class="rex-button git-conflict-btn" />
+                <ui:Button name="resolve-theirs-btn" text="Resolve All: Theirs" tooltip="Resolve all conflicts using incoming branch" class="rex-button git-conflict-btn" />
+                <ui:Button name="complete-merge-btn" text="Complete Merge" tooltip="Finish merge after resolving all conflicts" class="rex-action-button git-conflict-btn git-conflict-btn--complete" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Tab Group Placeholder -->
@@ -33,14 +54,9 @@
             <ui:VisualElement name="changed-files-foldout-container" class="git-foldout-container" />
         </ui:ScrollView>
 
-        <!-- Operations Box (pinned to bottom) -->
-        <ui:VisualElement class="rex-box git-ops-box">
-            <ui:Label text="OPERATIONS" class="rex-section-label" />
-            <ui:VisualElement class="rex-row">
-                <ui:Button name="fetch-btn" text="Fetch" style="flex-grow: 1;" />
-                <ui:Button name="pull-btn" text="Pull" style="flex-grow: 1;" />
-                <ui:Button name="push-btn" text="Push" style="flex-grow: 1;" />
-            </ui:VisualElement>
+        <!-- Commit Operations Box (pinned to bottom) -->
+        <ui:VisualElement name="operations-box" class="rex-box git-ops-box">
+            <ui:Label text="COMMIT" class="rex-section-label" />
             <ui:TextField name="commit-msg-field" label="Commit Message" multiline="true" class="git-commit-msg-field" />
             <ui:VisualElement class="rex-row git-commit-action-row">
                 <ui:Button name="commit-btn" text="COMMIT SELECTED" class="rex-action-button rex-action-button--pack git-action-btn" />

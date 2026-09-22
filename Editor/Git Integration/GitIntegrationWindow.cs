@@ -79,6 +79,14 @@ namespace RexTools.GitIntegration.Editor
         private int currentSubViewIndex = 0; // 0 = Tree, 1 = List
         private VisualElement pullBadge;
         private VisualElement pushBadge;
+        private VisualElement mergeConflictBanner;
+        private Label conflictCountBadge;
+        private Label conflictDescLabel;
+        private Button abortMergeBtn;
+        private Button resolveOursBtn;
+        private Button resolveTheirsBtn;
+        private Button completeMergeBtn;
+        private HashSet<string> currentConflictedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         [MenuItem("Tools/Rex Tools/Git Integration")]
         public static void ShowWindow()
@@ -341,6 +349,20 @@ namespace RexTools.GitIntegration.Editor
             commitBtn.clicked += async () => await RunCommitAsync();
             discardBtn.clicked += async () => await RunDiscardSelectedAsync();
 
+            // Query conflict banner elements
+            mergeConflictBanner = root.Q<VisualElement>("merge-conflict-banner");
+            conflictCountBadge = root.Q<Label>("conflict-count-badge");
+            conflictDescLabel = root.Q<Label>("conflict-desc-label");
+            abortMergeBtn = root.Q<Button>("abort-merge-btn");
+            resolveOursBtn = root.Q<Button>("resolve-ours-btn");
+            resolveTheirsBtn = root.Q<Button>("resolve-theirs-btn");
+            completeMergeBtn = root.Q<Button>("complete-merge-btn");
+
+            if (abortMergeBtn != null) abortMergeBtn.clicked += async () => await RunAbortMergeAsync();
+            if (resolveOursBtn != null) resolveOursBtn.clicked += async () => await RunResolveAllOursAsync();
+            if (resolveTheirsBtn != null) resolveTheirsBtn.clicked += async () => await RunResolveAllTheirsAsync();
+            if (completeMergeBtn != null) completeMergeBtn.clicked += async () => await RunCompleteMergeAsync();
+
             // Dynamically build list inside the container placeholder
             var foldoutContainer = root.Q<VisualElement>("changed-files-foldout-container");
             if (foldoutContainer != null)
@@ -555,6 +577,38 @@ namespace RexTools.GitIntegration.Editor
                 cachedCurrentBranch = branch;
                 if (branchStatusLabel != null) branchStatusLabel.text = branch;
                 
+                // Check merge and conflicts status
+                bool isMergeInProgress = await GitRunner.IsMergeInProgressAsync();
+                var conflictedList = isMergeInProgress ? await GitRunner.GetConflictedFilesAsync() : new List<string>();
+                currentConflictedFiles = new HashSet<string>(conflictedList, StringComparer.OrdinalIgnoreCase);
+
+                if (mergeConflictBanner != null)
+                {
+                    if (isMergeInProgress)
+                    {
+                        mergeConflictBanner.RemoveFromClassList("rex-hidden");
+                        string mergeHeadInfo = await GitRunner.GetMergeHeadInfoAsync();
+                        if (conflictCountBadge != null)
+                        {
+                            conflictCountBadge.text = $"{conflictedList.Count} conflict{(conflictedList.Count == 1 ? "" : "s")}";
+                        }
+                        if (conflictDescLabel != null)
+                        {
+                            conflictDescLabel.text = conflictedList.Count > 0
+                                ? $"Merging: {mergeHeadInfo}. {conflictedList.Count} file(s) have unresolved conflicts."
+                                : $"All conflicts resolved for: {mergeHeadInfo}. Ready to complete merge.";
+                        }
+                        if (completeMergeBtn != null)
+                        {
+                            completeMergeBtn.SetEnabled(conflictedList.Count == 0);
+                        }
+                    }
+                    else
+                    {
+                        mergeConflictBanner.AddToClassList("rex-hidden");
+                    }
+                }
+
                 // Rebuild the changed files list first to get correct count
                 if (treeViewScroll != null)
                 {
@@ -566,7 +620,11 @@ namespace RexTools.GitIntegration.Editor
                 int modifiedCount = currentChangedFileLines.Count;
                 
                 string syncText = "";
-                if (!hasUpstream)
+                if (isMergeInProgress)
+                {
+                    syncText = $"⚠️ Merge in progress ({conflictedList.Count} conflict{(conflictedList.Count == 1 ? "" : "s")}).";
+                }
+                else if (!hasUpstream)
                 {
                     if (ahead > 0)
                         syncText = $"Branch not published to remote ({ahead} unpushed commit{(ahead == 1 ? "" : "s")}).";
@@ -1063,6 +1121,69 @@ namespace RexTools.GitIntegration.Editor
             }
         }
 
+        private static void FocusAssetInProject(string cleanPath)
+        {
+            if (string.IsNullOrEmpty(cleanPath)) return;
+
+            string repoRoot = GitRunner.FindRepositoryRoot();
+            string fullPath = string.IsNullOrEmpty(repoRoot) ? cleanPath : Path.Combine(repoRoot, cleanPath).Replace("\\", "/");
+
+            // If file does not exist on disk, do not attempt to focus
+            if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
+            {
+                return;
+            }
+
+            // 1. Try cleanPath directly
+            UnityEngine.Object asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(cleanPath);
+
+            // 2. Try resolving relative to Unity project directory
+            if (asset == null)
+            {
+                string projectDir = Directory.GetCurrentDirectory().Replace("\\", "/");
+                if (fullPath.StartsWith(projectDir + "/", StringComparison.OrdinalIgnoreCase))
+                {
+                    string relativePath = fullPath.Substring(projectDir.Length).TrimStart('/');
+                    asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(relativePath);
+                }
+            }
+
+            // 3. Try resolving if path is within Packages
+            if (asset == null && cleanPath.IndexOf("Packages/", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                int pkgIdx = cleanPath.IndexOf("Packages/", StringComparison.OrdinalIgnoreCase);
+                string pkgRelative = cleanPath.Substring(pkgIdx);
+                asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(pkgRelative);
+            }
+
+            // 4. Try finding by file name among project assets
+            if (asset == null)
+            {
+                string fileName = Path.GetFileNameWithoutExtension(cleanPath);
+                if (!string.IsNullOrEmpty(fileName))
+                {
+                    string[] guids = AssetDatabase.FindAssets(fileName);
+                    foreach (var guid in guids)
+                    {
+                        string candidatePath = AssetDatabase.GUIDToAssetPath(guid);
+                        if (candidatePath.EndsWith(cleanPath, StringComparison.OrdinalIgnoreCase) || 
+                            cleanPath.EndsWith(candidatePath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(candidatePath);
+                            if (asset != null) break;
+                        }
+                    }
+                }
+            }
+
+            if (asset != null)
+            {
+                Selection.activeObject = asset;
+                EditorGUIUtility.PingObject(asset);
+                EditorUtility.FocusProjectWindow();
+            }
+        }
+
         private void RenderTree(FolderTreeNode node, VisualElement container, int indentLevel)
         {
             foreach (var child in node.children)
@@ -1076,26 +1197,26 @@ namespace RexTools.GitIntegration.Editor
                     folderRow.style.paddingLeft = indentLevel * 12;
 
                     bool isCollapsed = collapsedFolders.Contains(child.fullPath);
-                    var arrow = new Label(isCollapsed ? "▶" : "▼");
-                    arrow.AddToClassList("git-folder-arrow");
-                    arrow.RegisterCallback<ClickEvent>(evt =>
+                    var arrowLabel = new Label(isCollapsed ? "▶" : "▼");
+                    arrowLabel.AddToClassList("git-folder-arrow");
+                    arrowLabel.RegisterCallback<ClickEvent>(evt =>
                     {
-                        bool collapsed = collapsedFolders.Contains(child.fullPath);
-                        if (collapsed)
+                        if (collapsedFolders.Contains(child.fullPath))
                         {
                             collapsedFolders.Remove(child.fullPath);
-                            arrow.text = "▼";
+                            arrowLabel.text = "▼";
                             child.contentContainer.style.display = DisplayStyle.Flex;
                         }
                         else
                         {
                             collapsedFolders.Add(child.fullPath);
-                            arrow.text = "▶";
+                            arrowLabel.text = "▶";
                             child.contentContainer.style.display = DisplayStyle.None;
                         }
+                        evt.StopPropagation();
                     });
-                    folderRow.Add(arrow);
-                    child.arrowLabel = arrow;
+                    folderRow.Add(arrowLabel);
+                    child.arrowLabel = arrowLabel;
 
                     var toggle = new Toggle();
                     toggle.AddToClassList("git-row-checkbox");
@@ -1119,7 +1240,16 @@ namespace RexTools.GitIntegration.Editor
                     nameLabel.AddToClassList("rex-section-label");
                     nameLabel.style.marginBottom = 0;
                     nameLabel.style.marginLeft = 4;
+                    nameLabel.AddToClassList("rex-result-name-btn");
                     folderRow.Add(nameLabel);
+
+                    folderRow.RegisterCallback<ClickEvent>(e =>
+                    {
+                        if (e.target is Toggle || (e.target as VisualElement)?.GetFirstAncestorOfType<Toggle>() != null) return;
+                        if (e.target == arrowLabel) return;
+
+                        FocusAssetInProject(child.fullPath);
+                    });
 
                     folderContainer.Add(folderRow);
 
@@ -1157,10 +1287,18 @@ namespace RexTools.GitIntegration.Editor
                     child.checkbox = toggle;
 
                     string prefix = child.fileLine.Substring(0, 2);
-                    var prefixLabel = new Label($"[{prefix.Trim()}]");
+                    bool isConflict = currentConflictedFiles.Contains(child.cleanPath) ||
+                                      prefix == "UU" || prefix == "AA" || prefix == "DD" || prefix.Contains("U");
+
+                    var prefixLabel = new Label(isConflict ? "[!C]" : $"[{prefix.Trim()}]");
                     prefixLabel.AddToClassList("git-row-prefix");
 
-                    if (prefix.Contains("M"))
+                    if (isConflict)
+                    {
+                        prefixLabel.AddToClassList("git-row-prefix--conflict");
+                        prefixLabel.tooltip = "Merge conflict. Click 'Resolve' to choose version.";
+                    }
+                    else if (prefix.Contains("M"))
                         prefixLabel.AddToClassList("git-row-prefix--modified");
                     else if (prefix.Contains("D"))
                         prefixLabel.AddToClassList("git-row-prefix--deleted");
@@ -1186,14 +1324,26 @@ namespace RexTools.GitIntegration.Editor
 
                     pathLabel.RegisterCallback<ClickEvent>(e =>
                     {
-                        var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(child.cleanPath);
-                        if (asset != null)
-                        {
-                            Selection.activeObject = asset;
-                            EditorGUIUtility.PingObject(asset);
-                        }
+                        FocusAssetInProject(child.cleanPath);
                     });
                     row.Add(pathLabel);
+
+                    row.RegisterCallback<ClickEvent>(e =>
+                    {
+                        if (e.target is Toggle || (e.target as VisualElement)?.GetFirstAncestorOfType<Toggle>() != null) return;
+                        if (e.target is Button || (e.target as VisualElement)?.GetFirstAncestorOfType<Button>() != null) return;
+
+                        FocusAssetInProject(child.cleanPath);
+                    });
+
+                    if (isConflict)
+                    {
+                        var resolveBtn = new Button(() => ShowConflictMenu(child.cleanPath)) { text = "Resolve ▾" };
+                        resolveBtn.AddToClassList("rex-button");
+                        resolveBtn.AddToClassList("git-conflict-resolve-btn");
+                        row.Add(resolveBtn);
+                        AttachConflictContextMenu(row, child.cleanPath);
+                    }
 
                     container.Add(row);
                 }
@@ -1269,10 +1419,18 @@ namespace RexTools.GitIntegration.Editor
                 flatFileToggles[cleanPath] = toggle;
 
                 // Prefix Label
-                var prefixLabel = new Label($"[{prefix.Trim()}]");
+                bool isConflict = currentConflictedFiles.Contains(cleanPath) ||
+                                  prefix == "UU" || prefix == "AA" || prefix == "DD" || prefix.Contains("U");
+
+                var prefixLabel = new Label(isConflict ? "[!C]" : $"[{prefix.Trim()}]");
                 prefixLabel.AddToClassList("git-row-prefix");
 
-                if (prefix.Contains("M"))
+                if (isConflict)
+                {
+                    prefixLabel.AddToClassList("git-row-prefix--conflict");
+                    prefixLabel.tooltip = "Merge conflict. Click 'Resolve' to choose version.";
+                }
+                else if (prefix.Contains("M"))
                     prefixLabel.AddToClassList("git-row-prefix--modified");
                 else if (prefix.Contains("D"))
                     prefixLabel.AddToClassList("git-row-prefix--deleted");
@@ -1300,14 +1458,26 @@ namespace RexTools.GitIntegration.Editor
 
                 pathLabel.RegisterCallback<ClickEvent>(e =>
                 {
-                    var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(cleanPath);
-                    if (asset != null)
-                    {
-                        Selection.activeObject = asset;
-                        EditorGUIUtility.PingObject(asset);
-                    }
+                    FocusAssetInProject(cleanPath);
                 });
                 row.Add(pathLabel);
+
+                row.RegisterCallback<ClickEvent>(e =>
+                {
+                    if (e.target is Toggle || (e.target as VisualElement)?.GetFirstAncestorOfType<Toggle>() != null) return;
+                    if (e.target is Button || (e.target as VisualElement)?.GetFirstAncestorOfType<Button>() != null) return;
+
+                    FocusAssetInProject(cleanPath);
+                });
+
+                if (isConflict)
+                {
+                    var resolveBtn = new Button(() => ShowConflictMenu(cleanPath)) { text = "Resolve ▾" };
+                    resolveBtn.AddToClassList("rex-button");
+                    resolveBtn.AddToClassList("git-conflict-resolve-btn");
+                    row.Add(resolveBtn);
+                    AttachConflictContextMenu(row, cleanPath);
+                }
 
                 listViewScroll.Add(row);
             }
@@ -1568,10 +1738,18 @@ namespace RexTools.GitIntegration.Editor
             {
                 commitBtn.SetEnabled(false);
                 discardBtn.SetEnabled(false);
+                if (abortMergeBtn != null) abortMergeBtn.SetEnabled(false);
+                if (resolveOursBtn != null) resolveOursBtn.SetEnabled(false);
+                if (resolveTheirsBtn != null) resolveTheirsBtn.SetEnabled(false);
+                if (completeMergeBtn != null) completeMergeBtn.SetEnabled(false);
             }
             else
             {
                 UpdateCommitButtonState();
+                if (abortMergeBtn != null) abortMergeBtn.SetEnabled(true);
+                if (resolveOursBtn != null) resolveOursBtn.SetEnabled(true);
+                if (resolveTheirsBtn != null) resolveTheirsBtn.SetEnabled(true);
+                if (completeMergeBtn != null) completeMergeBtn.SetEnabled(currentConflictedFiles.Count == 0);
             }
 
             // Set the global network flag on GitRunner
@@ -2113,6 +2291,16 @@ namespace RexTools.GitIntegration.Editor
                 switchBtn.tooltip = $"Switch to '{branch.Name}'";
                 btnGroup.Add(switchBtn);
 
+                var mergeBtn = new Button(() => GitMergeWindow.Open(cachedCurrentBranch, branch.Name, RefreshAfterBranchOperation))
+                {
+                    text = "Merge"
+                };
+                mergeBtn.AddToClassList("rex-button");
+                mergeBtn.AddToClassList("git-branch-action-btn");
+                mergeBtn.AddToClassList("git-branch-merge-btn");
+                mergeBtn.tooltip = $"Merge '{branch.Name}' into current branch '{cachedCurrentBranch}'";
+                btnGroup.Add(mergeBtn);
+
                 var deleteBtn = new Button(() => _ = DeleteBranchWithConfirmationAsync(branch.Name))
                 {
                     text = "Delete"
@@ -2153,6 +2341,16 @@ namespace RexTools.GitIntegration.Editor
             checkoutBtn.AddToClassList("git-branch-action-btn");
             checkoutBtn.tooltip = $"Checkout '{remoteBranch}' as a tracking local branch";
             btnGroup.Add(checkoutBtn);
+
+            var mergeBtn = new Button(() => GitMergeWindow.Open(cachedCurrentBranch, remoteBranch, RefreshAfterBranchOperation))
+            {
+                text = "Merge"
+            };
+            mergeBtn.AddToClassList("rex-button");
+            mergeBtn.AddToClassList("git-branch-action-btn");
+            mergeBtn.AddToClassList("git-branch-merge-btn");
+            mergeBtn.tooltip = $"Merge '{remoteBranch}' into current branch '{cachedCurrentBranch}'";
+            btnGroup.Add(mergeBtn);
 
             row.Add(btnGroup);
             return row;
@@ -2202,6 +2400,133 @@ namespace RexTools.GitIntegration.Editor
                     EditorUtility.DisplayDialog("Delete Branch Failed", error, "OK");
                 }
             }
+        }
+
+        private async Task RunAbortMergeAsync()
+        {
+            if (isExecuting) return;
+
+            bool confirm = EditorUtility.DisplayDialog(
+                "Abort Merge?",
+                "Are you sure you want to abort the current merge?\n\nThis will discard all conflict resolutions and restore your branch to its pre-merge state.",
+                "Abort Merge",
+                "Cancel"
+            );
+            if (!confirm) return;
+
+            SetUIExecuting(true);
+            var (success, error) = await GitRunner.AbortMergeAsync(line => Log(line), err => Log(err));
+            SetUIExecuting(false);
+
+            if (success)
+            {
+                EditorUtility.DisplayDialog("Merge Aborted", "The merge has been successfully aborted.", "OK");
+            }
+            else
+            {
+                EditorUtility.DisplayDialog("Abort Merge Failed", error, "OK");
+            }
+
+            await RefreshStatusAsync();
+        }
+
+        private async Task RunResolveAllOursAsync()
+        {
+            if (isExecuting) return;
+
+            bool confirm = EditorUtility.DisplayDialog(
+                "Resolve All (Ours)?",
+                "Are you sure you want to resolve ALL conflicting files by keeping 'Ours' (current branch version)?",
+                "Resolve All",
+                "Cancel"
+            );
+            if (!confirm) return;
+
+            SetUIExecuting(true);
+            await GitRunner.ResolveAllConflictsAsync(true);
+            SetUIExecuting(false);
+            await RefreshStatusAsync();
+        }
+
+        private async Task RunResolveAllTheirsAsync()
+        {
+            if (isExecuting) return;
+
+            bool confirm = EditorUtility.DisplayDialog(
+                "Resolve All (Theirs)?",
+                "Are you sure you want to resolve ALL conflicting files by taking 'Theirs' (incoming branch version)?",
+                "Resolve All",
+                "Cancel"
+            );
+            if (!confirm) return;
+
+            SetUIExecuting(true);
+            await GitRunner.ResolveAllConflictsAsync(false);
+            SetUIExecuting(false);
+            await RefreshStatusAsync();
+        }
+
+        private async Task RunCompleteMergeAsync()
+        {
+            if (isExecuting) return;
+
+            SetUIExecuting(true);
+            var (success, error) = await GitRunner.ContinueMergeAsync(null, line => Log(line), err => Log(err));
+            SetUIExecuting(false);
+
+            if (success)
+            {
+                EditorUtility.DisplayDialog("Merge Completed", "The merge has been successfully committed and completed.", "OK");
+            }
+            else
+            {
+                EditorUtility.DisplayDialog("Complete Merge Failed", error, "OK");
+            }
+
+            await RefreshStatusAsync();
+        }
+
+        private void ShowConflictMenu(string cleanPath)
+        {
+            var menu = new GenericMenu();
+            menu.AddItem(new GUIContent("Resolve with Ours (Keep Current)"), false, async () =>
+            {
+                await GitRunner.ResolveConflictWithOursAsync(cleanPath);
+                await RefreshStatusAsync();
+            });
+            menu.AddItem(new GUIContent("Resolve with Theirs (Take Incoming)"), false, async () =>
+            {
+                await GitRunner.ResolveConflictWithTheirsAsync(cleanPath);
+                await RefreshStatusAsync();
+            });
+            menu.AddSeparator("");
+            menu.AddItem(new GUIContent("Mark as Resolved"), false, async () =>
+            {
+                await GitRunner.MarkConflictResolvedAsync(cleanPath);
+                await RefreshStatusAsync();
+            });
+            menu.AddItem(new GUIContent("Open in External Editor"), false, () =>
+            {
+                string repoRoot = GitRunner.FindRepositoryRoot();
+                if (!string.IsNullOrEmpty(repoRoot))
+                {
+                    string fullPath = Path.Combine(repoRoot, cleanPath);
+                    if (File.Exists(fullPath))
+                    {
+                        EditorUtility.OpenWithDefaultApp(fullPath);
+                    }
+                }
+            });
+            menu.ShowAsContext();
+        }
+
+        private void AttachConflictContextMenu(VisualElement element, string cleanPath)
+        {
+            element.RegisterCallback<ContextClickEvent>(evt =>
+            {
+                ShowConflictMenu(cleanPath);
+                evt.StopPropagation();
+            });
         }
 
         private class FolderTreeNode
