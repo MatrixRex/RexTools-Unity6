@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git Integration: Redesigned `GitMergeWindow` source commit display into a clean, multi-line card separating commit SHA, incoming count badge, full message, and author/date metadata across distinct lines for effortless readability.
 - Git Integration: Standardized `GitMergeWindow` on default Git merge (fast-forward if possible, otherwise 3-way merge commit), removing the manual Strategy dropdown for a streamlined, clutter-free workflow.
 - Git Integration: Made pre-merge remote fetching automatic by default in the background and removed the manual fetch toggle from the merge dialog.
+- Git Integration: Upgraded merge auto-stash in `GitRunner` to utilize Git's native `--autostash` flag directly in `git merge`, performing atomic stash/merge/pop operations and eliminating race conditions with Unity's background package manager resolver modifying `packages-lock.json` between commands.
 
 ### Fixed
 - Git Integration: Fixed window resizing squashing the commit message area and dialog settings by wrapping content in a dedicated vertical ScrollView (`.rex-modal-content-scroll`) with non-shrinking cards (`.rex-no-squash`), maintaining all heights, paddings, margins, and gaps while enabling automatic vertical scrolling when the window size is small.

@@ -1258,27 +1258,18 @@ namespace RexTools.GitIntegration.Editor
 
             // 2. Check for uncommitted working tree changes
             int modifiedCount = await GetModifiedFilesCountAsync();
-            bool didStash = false;
-            if (modifiedCount > 0)
+            if (modifiedCount > 0 && !options.AutoStash)
             {
-                if (options.AutoStash)
-                {
-                    onOutput?.Invoke("> Stashing uncommitted local changes before merge...");
-                    int stashExit = await RunCommandAsync("stash push -m \"RexTools auto-stash before merge\"", onOutput, onError);
-                    if (stashExit != 0)
-                    {
-                        return (GitMergeResult.Failed, "Failed to auto-stash uncommitted local changes.");
-                    }
-                    didStash = true;
-                }
-                else
-                {
-                    return (GitMergeResult.Failed, "Working tree has uncommitted local changes. Please commit or stash them before merging.");
-                }
+                return (GitMergeResult.Failed, "Working tree has uncommitted local changes. Please commit or stash them before merging, or enable Auto-Stash.");
             }
 
-            // 3. Build merge arguments
+            // 3. Build merge arguments (using Git's native --autostash for atomic stash/merge/pop)
             string mergeArgs = "merge";
+            if (options.AutoStash)
+            {
+                mergeArgs += " --autostash";
+            }
+
             if (options.Strategy == GitMergeStrategy.NoFastForward)
             {
                 mergeArgs += " --no-ff";
@@ -1307,21 +1298,10 @@ namespace RexTools.GitIntegration.Editor
             bool hasConflicts = await IsMergeInProgressAsync();
             if (hasConflicts)
             {
-                string stashNote = didStash 
-                    ? "\n(Note: Your local changes are safely stored in Git stash. They can be popped after conflicts are resolved.)" 
+                string stashNote = options.AutoStash && modifiedCount > 0
+                    ? "\n(Note: Your local changes are safely preserved in Git stash. They can be restored with 'git stash pop' after conflicts are resolved.)" 
                     : "";
                 return (GitMergeResult.Conflicts, $"Merge conflict detected while merging '{branchName}'. Please resolve the conflicts and complete the merge.{stashNote}");
-            }
-
-            // 5. Restore stash if merge succeeded without conflict
-            if (didStash)
-            {
-                onOutput?.Invoke("> Restoring stashed local changes...");
-                int popExit = await RunCommandAsync("stash pop", onOutput, onError);
-                if (popExit != 0)
-                {
-                    onOutput?.Invoke("Warning: Could not automatically pop stash cleanly. Your stash remains preserved in 'git stash list'.");
-                }
             }
 
             if (exitCode == 0)
