@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.6.5] - 2026-09-22
+
 ### Added
 - Git Integration: Relocated repository-level actions (Fetch, Pull, Push) directly into the top Repository Status box, ensuring they remain visible and accessible across all tabs (Changes, History, Branches).
 - Git Integration: Added branch merging support with dedicated "Merge" buttons beside each non-current local and remote branch row in the Branches tab.
