@@ -16,11 +16,15 @@ All tools open via `Tools/Rex Tools/<Tool Name>` (see `readme.md` for full list)
 - **Icons:** 1x in `Editor/Icons/{Name}.png`, 2x in `Editor/Icons/{Name}@2x.png`
 - **Namespaces** follow folder paths (e.g. `RexTools.BatchMaterialEditor.Editor.Tabs`, `RexTools.AutoLODSetup.Editor`)
 - **Architecture files:** Smaller, utility-focused tools can remain single-file. However, larger/complex tools should split visual layout (.uxml), styling (.uss), and code-behind (.cs) to improve readability and support future feature expansions.
-- **Window & Form Layout Alignment (MANDATORY):** All windows, popups, and modal dialogs must follow the alignment rules in `design.md` and `docs/ui-toolkit-guide.md` section 13.
+- **Window & Form Layout Alignment & Anti-Squash (MANDATORY):** All windows, popups, and modal dialogs must follow the alignment and anti-squash rules in `design.md`, `docs/ui-toolkit-guide.md` section 13, and `.agent/rules/window-layout-alignment.md`.
   1. **Label Width:** All form labels (`.unity-base-field__label`, `.unity-toggle__label`, and descriptor labels like `.rex-form-label`) within a section/window must share the exact same width (`110px`, `min-width: 110px`, `max-width: 110px`, `margin-right: 6px`, `flex-shrink: 0`).
   2. **Toggle Alignment:** All `Toggle` fields must reset input margins (`.unity-toggle__input { margin-left: 0; padding-left: 0; }`) so checkmarks align perfectly with dropdowns/inputs. Keep toggle labels concise (1-2 words) so they do not wrap/clip; place long descriptions in `tooltip`.
-  3. **Dialog Structure:** Modal dialogs must use root `.rex-root-padding rex-modal-root` (`flex-grow: 1; justify-content: space-between;`) with top content and bottom action buttons (`.rex-modal-btn-row`: Cancel `flex-grow: 1; height: 32px;`, Primary action `flex-grow: 2; height: 32px;`).
-  4. **Reusable Classes:** Always use or extend `.rex-form-field`, `.rex-form-toggle`, `.rex-form-label`, `.rex-modal-root`, and `.rex-modal-btn-row` from `Editor/RexToolsStyles.uss`.
+  3. **3-Tier Anti-Squash Architecture:** Never allow windows to squash content, message boxes, heights, paddings, or margins when resized. Always structure dialogs into 3 distinct tiers:
+     - **Tier 1 (Header):** Fixed top header (`.rex-header-row.rex-modal-header` with `flex-shrink: 0;`).
+     - **Tier 2 (Scrollable Housing Container):** Central content MUST be housed inside `<ui:ScrollView mode="Vertical" class="rex-modal-content-scroll">` (`flex-grow: 1; flex-shrink: 1; min-height: 0;`). All boxes (`.rex-box`), form fields, toggles, and cards housed inside this container have `flex-shrink: 0` (or use `.rex-no-squash`), guaranteeing full height, padding, margin, and gap preservation with automatic vertical scrolling when the window is resized small.
+     - **Tier 3 (Footer Actions):** Fixed bottom action row (`.rex-modal-btn-row` with `flex-shrink: 0;`: Cancel `flex-grow: 1; height: 32px;`, Primary action `flex-grow: 2; height: 32px;`).
+  4. **Dialog Sizing:** Root element must use `.rex-root-padding.rex-modal-root` (`flex-grow: 1; height: 100%; justify-content: space-between;`). Always set sensible `minSize` and `maxSize` in C# (e.g. `minSize = new Vector2(380, 260)`).
+  5. **Reusable Classes:** Always use `.rex-modal-root`, `.rex-modal-header`, `.rex-modal-content-scroll`, `.rex-no-squash`, `.rex-form-field`, `.rex-form-toggle`, `.rex-form-label`, `.rex-modal-btn-row`, `.rex-modal-cancel-btn`, and `.rex-modal-submit-btn` from `Editor/RexToolsStyles.uss`.
 
 ## Commands
 

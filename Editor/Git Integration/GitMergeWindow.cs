@@ -18,11 +18,10 @@ namespace RexTools.GitIntegration.Editor
 
         private Label targetBranchLabel;
         private DropdownField sourceBranchField;
-        private Label previewCountLabel;
-        private Label ffBadge;
-        private ScrollView previewCommitsScroll;
-        private Toggle fetchToggle;
-        private DropdownField strategyField;
+        private Label commitHashLabel;
+        private Label commitIncomingBadge;
+        private Label commitMsgLabel;
+        private Label commitMetaLabel;
         private Toggle autostashToggle;
         private Label errorLabel;
         private Button cancelBtn;
@@ -34,25 +33,32 @@ namespace RexTools.GitIntegration.Editor
         private bool isExecuting = false;
         private int previewTaskId = 0;
 
-        private static readonly string[] StrategyChoices = 
-        {
-            "Default (Fast-forward if possible)",
-            "No Fast-Forward (--no-ff)",
-            "Squash (--squash)"
-        };
-
         /// <summary>
         /// Opens the Merge Branch modal utility window.
         /// </summary>
         public static void Open(string targetBranch, string defaultSourceBranch = null, Action onMerged = null)
         {
             var window = GetWindow<GitMergeWindow>(true, "Merge Branch", true);
-            window.minSize = new Vector2(400, 410);
-            window.maxSize = new Vector2(560, 490);
+            window.minSize = new Vector2(380, 260);
+            window.maxSize = new Vector2(580, 460);
             window.currentTargetBranch = targetBranch ?? "";
             window.onMergeCompletedCallback = onMerged;
+            window.SetTargetBranch(targetBranch);
             window.Initialize(defaultSourceBranch);
             window.Show();
+        }
+
+        private void SetTargetBranch(string branch)
+        {
+            currentTargetBranch = branch ?? "";
+            if (targetBranchLabel != null)
+            {
+                targetBranchLabel.text = string.IsNullOrEmpty(currentTargetBranch) ? "--" : currentTargetBranch;
+            }
+            if (mergeBtn != null)
+            {
+                mergeBtn.text = string.IsNullOrEmpty(currentTargetBranch) ? "MERGE BRANCH" : $"MERGE INTO {currentTargetBranch.ToUpperInvariant()}";
+            }
         }
 
         private void CreateGUI()
@@ -81,26 +87,16 @@ namespace RexTools.GitIntegration.Editor
 
             targetBranchLabel = root.Q<Label>("target-branch-label");
             sourceBranchField = root.Q<DropdownField>("source-branch-field");
-            previewCountLabel = root.Q<Label>("preview-count-label");
-            ffBadge = root.Q<Label>("ff-badge");
-            previewCommitsScroll = root.Q<ScrollView>("preview-commits-scroll");
-            fetchToggle = root.Q<Toggle>("fetch-toggle");
-            strategyField = root.Q<DropdownField>("strategy-field");
+            commitHashLabel = root.Q<Label>("commit-hash-label");
+            commitIncomingBadge = root.Q<Label>("commit-incoming-badge");
+            commitMsgLabel = root.Q<Label>("commit-msg-label");
+            commitMetaLabel = root.Q<Label>("commit-meta-label");
             autostashToggle = root.Q<Toggle>("autostash-toggle");
             errorLabel = root.Q<Label>("error-label");
             cancelBtn = root.Q<Button>("cancel-btn");
             mergeBtn = root.Q<Button>("merge-btn");
 
-            if (targetBranchLabel != null)
-            {
-                targetBranchLabel.text = string.IsNullOrEmpty(currentTargetBranch) ? "--" : currentTargetBranch;
-            }
-
-            if (strategyField != null)
-            {
-                strategyField.choices = new List<string>(StrategyChoices);
-                strategyField.value = StrategyChoices[0];
-            }
+            SetTargetBranch(currentTargetBranch);
 
             if (cancelBtn != null)
             {
@@ -117,7 +113,7 @@ namespace RexTools.GitIntegration.Editor
             {
                 sourceBranchField.RegisterValueChangedCallback(evt =>
                 {
-                    _ = UpdateBranchPreviewAsync(evt.newValue);
+                    _ = UpdateSourceCommitInfoAsync(evt.newValue);
                 });
             }
 
@@ -138,11 +134,8 @@ namespace RexTools.GitIntegration.Editor
             if (string.IsNullOrEmpty(currentTargetBranch))
             {
                 currentTargetBranch = await GitRunner.GetCurrentBranchAsync();
-                if (targetBranchLabel != null)
-                {
-                    targetBranchLabel.text = currentTargetBranch;
-                }
             }
+            SetTargetBranch(currentTargetBranch);
 
             var (localBranches, remoteBranches) = await GitRunner.GetAllBranchesDetailedAsync();
             var sources = new List<string>();
@@ -184,7 +177,7 @@ namespace RexTools.GitIntegration.Editor
                 sourceBranchField.value = targetSelection;
                 if (!string.IsNullOrEmpty(targetSelection))
                 {
-                    _ = UpdateBranchPreviewAsync(targetSelection);
+                    _ = UpdateSourceCommitInfoAsync(targetSelection);
                 }
             }
 
@@ -196,107 +189,83 @@ namespace RexTools.GitIntegration.Editor
             }
         }
 
-        private async Task UpdateBranchPreviewAsync(string sourceBranch)
+        private async Task UpdateSourceCommitInfoAsync(string sourceBranch)
         {
             if (string.IsNullOrEmpty(sourceBranch) || string.IsNullOrEmpty(currentTargetBranch))
             {
-                if (previewCountLabel != null) previewCountLabel.text = "No source branch selected.";
-                if (ffBadge != null) ffBadge.AddToClassList("rex-hidden");
-                if (previewCommitsScroll != null) previewCommitsScroll.Clear();
+                if (commitHashLabel != null) commitHashLabel.text = "-------";
+                if (commitIncomingBadge != null)
+                {
+                    commitIncomingBadge.text = "No selection";
+                    commitIncomingBadge.RemoveFromClassList("git-merge-incoming-badge--incoming");
+                    commitIncomingBadge.AddToClassList("git-merge-incoming-badge--uptodate");
+                }
+                if (commitMsgLabel != null) commitMsgLabel.text = "No source branch selected.";
+                if (commitMetaLabel != null) commitMetaLabel.text = "";
                 if (mergeBtn != null) mergeBtn.SetEnabled(false);
                 return;
             }
 
             int taskId = ++previewTaskId;
 
-            if (previewCountLabel != null) previewCountLabel.text = "Comparing branches...";
-            if (ffBadge != null) ffBadge.AddToClassList("rex-hidden");
+            if (commitHashLabel != null) commitHashLabel.text = ".......";
+            if (commitIncomingBadge != null)
+            {
+                commitIncomingBadge.text = "Checking...";
+                commitIncomingBadge.RemoveFromClassList("git-merge-incoming-badge--incoming");
+                commitIncomingBadge.AddToClassList("git-merge-incoming-badge--uptodate");
+            }
+            if (commitMsgLabel != null) commitMsgLabel.text = "Inspecting commit details...";
+            if (commitMetaLabel != null) commitMetaLabel.text = "";
+
             if (mergeBtn != null)
             {
-                mergeBtn.text = $"MERGE INTO {currentTargetBranch.ToUpperInvariant()}";
+                mergeBtn.text = string.IsNullOrEmpty(currentTargetBranch) ? "MERGE BRANCH" : $"MERGE INTO {currentTargetBranch.ToUpperInvariant()}";
                 mergeBtn.SetEnabled(false);
             }
 
-            if (previewCommitsScroll != null)
-            {
-                previewCommitsScroll.Clear();
-                var loadingLabel = new Label("Inspecting commits...");
-                loadingLabel.AddToClassList("git-merge-commit-item-empty");
-                previewCommitsScroll.Add(loadingLabel);
-            }
+            var (hash, subject, author, relativeDate) = await GitRunner.GetLatestCommitDetailAsync(sourceBranch);
+            if (taskId != previewTaskId) return;
 
             int count = await GitRunner.GetIncomingCommitCountAsync(sourceBranch);
             if (taskId != previewTaskId) return;
 
-            var previews = await GitRunner.GetIncomingCommitsPreviewAsync(sourceBranch, 5);
-            if (taskId != previewTaskId) return;
-
-            bool canFF = await GitRunner.CanFastForwardAsync(sourceBranch);
-            if (taskId != previewTaskId) return;
-
-            if (previewCommitsScroll != null)
+            if (commitHashLabel != null)
             {
-                previewCommitsScroll.Clear();
+                commitHashLabel.text = string.IsNullOrEmpty(hash) ? "HEAD" : hash;
+            }
+
+            if (commitMsgLabel != null)
+            {
+                commitMsgLabel.text = string.IsNullOrEmpty(subject) ? "(No commit message)" : subject;
+            }
+
+            if (commitMetaLabel != null)
+            {
+                var meta = "";
+                if (!string.IsNullOrEmpty(author)) meta += author;
+                if (!string.IsNullOrEmpty(relativeDate)) meta += (meta.Length > 0 ? " • " : "") + relativeDate;
+                commitMetaLabel.text = meta;
             }
 
             if (count == 0)
             {
-                if (previewCountLabel != null)
+                if (commitIncomingBadge != null)
                 {
-                    previewCountLabel.text = $"Already up to date with '{sourceBranch}'.";
+                    commitIncomingBadge.text = "Up to date";
+                    commitIncomingBadge.RemoveFromClassList("git-merge-incoming-badge--incoming");
+                    commitIncomingBadge.AddToClassList("git-merge-incoming-badge--uptodate");
                 }
-
-                if (ffBadge != null)
-                {
-                    ffBadge.text = "Up to date";
-                    ffBadge.RemoveFromClassList("rex-hidden");
-                    ffBadge.RemoveFromClassList("git-merge-ff-badge--can-ff");
-                    ffBadge.RemoveFromClassList("git-merge-ff-badge--needs-merge");
-                }
-
-                var emptyLabel = new Label($"No new commits in '{sourceBranch}' to merge into '{currentTargetBranch}'.");
-                emptyLabel.AddToClassList("git-merge-commit-item-empty");
-                previewCommitsScroll?.Add(emptyLabel);
-
                 if (mergeBtn != null) mergeBtn.SetEnabled(false);
             }
             else
             {
-                if (previewCountLabel != null)
+                if (commitIncomingBadge != null)
                 {
-                    previewCountLabel.text = $"{count} incoming commit{(count == 1 ? "" : "s")} from '{sourceBranch}':";
+                    commitIncomingBadge.text = $"{count} incoming commit{(count == 1 ? "" : "s")}";
+                    commitIncomingBadge.RemoveFromClassList("git-merge-incoming-badge--uptodate");
+                    commitIncomingBadge.AddToClassList("git-merge-incoming-badge--incoming");
                 }
-
-                if (ffBadge != null)
-                {
-                    ffBadge.text = canFF ? "Fast-Forward" : "Merge Commit";
-                    ffBadge.RemoveFromClassList("rex-hidden");
-                    if (canFF)
-                    {
-                        ffBadge.AddToClassList("git-merge-ff-badge--can-ff");
-                        ffBadge.RemoveFromClassList("git-merge-ff-badge--needs-merge");
-                    }
-                    else
-                    {
-                        ffBadge.AddToClassList("git-merge-ff-badge--needs-merge");
-                        ffBadge.RemoveFromClassList("git-merge-ff-badge--can-ff");
-                    }
-                }
-
-                foreach (var line in previews)
-                {
-                    var item = new Label(line);
-                    item.AddToClassList("git-merge-commit-item");
-                    previewCommitsScroll?.Add(item);
-                }
-
-                if (count > previews.Count)
-                {
-                    var moreLabel = new Label($"...and {count - previews.Count} more commit{(count - previews.Count == 1 ? "" : "s")}");
-                    moreLabel.AddToClassList("git-merge-commit-item-more");
-                    previewCommitsScroll?.Add(moreLabel);
-                }
-
                 if (mergeBtn != null) mergeBtn.SetEnabled(true);
             }
         }
@@ -319,19 +288,10 @@ namespace RexTools.GitIntegration.Editor
 
             try
             {
-                var strategy = GitMergeStrategy.Default;
-                if (strategyField != null)
-                {
-                    if (strategyField.value == StrategyChoices[1])
-                        strategy = GitMergeStrategy.NoFastForward;
-                    else if (strategyField.value == StrategyChoices[2])
-                        strategy = GitMergeStrategy.Squash;
-                }
-
                 var options = new GitMergeOptions
                 {
-                    FetchBeforeMerge = fetchToggle != null && fetchToggle.value,
-                    Strategy = strategy,
+                    FetchBeforeMerge = true, // Always fetch latest from remote in background by default
+                    Strategy = GitMergeStrategy.Default,
                     AutoStash = autostashToggle != null && autostashToggle.value
                 };
 

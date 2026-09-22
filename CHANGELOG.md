@@ -16,14 +16,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git Integration: Added conflict status badges (`[!C]`), visual "Resolve ▾" buttons, and right-click context menus on conflicted files in both hierarchical tree and flat list views with actions (*Resolve with Ours*, *Resolve with Theirs*, *Mark as Resolved*, and *Open in External Editor*).
 - Git Integration: Added `GitRunner` merge automation methods (`IsMergeInProgressAsync`, `GetMergeHeadInfoAsync`, `GetConflictedFilesAsync`, `GetIncomingCommitCountAsync`, `GetIncomingCommitsPreviewAsync`, `CanFastForwardAsync`, `FetchBranchAsync`, `MergeBranchAsync`, `AbortMergeAsync`, `ContinueMergeAsync`, `ResolveConflictWithOursAsync`, `ResolveConflictWithTheirsAsync`, `MarkConflictResolvedAsync`, `ResolveAllConflictsAsync`).
 - Git Integration: Added project window focusing and pinging when clicking a file in the changed files list (both hierarchical tree and flat list views), automatically verifying file existence on disk, resolving package/asset paths, and bringing the Project window into focus.
-- Styles: Added standardized form and modal dialog classes (`.rex-modal-root`, `.rex-form-field`, `.rex-form-toggle`, `.rex-form-label`, `.rex-modal-btn-row`, `.rex-modal-cancel-btn`, `.rex-modal-submit-btn`) in `RexToolsStyles.uss` to enforce pixel-perfect control alignment across all tools.
-- Architecture: Added mandatory Window & Form Layout Alignment rules in `AGENTS.md`, `design.md`, and `docs/ui-toolkit-guide.md` (Section 13) to prevent future misaligned controls and staggered labels.
+- Styles: Added standardized form and modal dialog classes (`.rex-modal-root`, `.rex-modal-header`, `.rex-modal-content-scroll`, `.rex-no-squash`, `.rex-form-field`, `.rex-form-toggle`, `.rex-form-label`, `.rex-modal-btn-row`, `.rex-modal-cancel-btn`, `.rex-modal-submit-btn`) in `RexToolsStyles.uss` to enforce pixel-perfect control alignment and non-squashing responsive vertical scrolling.
+- Architecture: Added mandatory Window & Form Layout Alignment and 3-Tier Anti-Squash Architecture rules in `AGENTS.md`, `design.md`, `docs/ui-toolkit-guide.md` (Section 13), and `.agent/rules/window-layout-alignment.md` to prevent future misaligned controls, staggered labels, and collapsed content areas during window resizing.
 
 ### Changed
 - Git Integration: Converted bottom Operations box into a dedicated Commit and Staging section, hiding it cleanly when inspecting History or Branches tabs.
+- Git Integration: Redesigned `GitMergeWindow` source commit display into a clean, multi-line card separating commit SHA, incoming count badge, full message, and author/date metadata across distinct lines for effortless readability.
+- Git Integration: Standardized `GitMergeWindow` on default Git merge (fast-forward if possible, otherwise 3-way merge commit), removing the manual Strategy dropdown for a streamlined, clutter-free workflow.
+- Git Integration: Made pre-merge remote fetching automatic by default in the background and removed the manual fetch toggle from the merge dialog.
 
 ### Fixed
+- Git Integration: Fixed window resizing squashing the commit message area and dialog settings by wrapping content in a dedicated vertical ScrollView (`.rex-modal-content-scroll`) with non-shrinking cards (`.rex-no-squash`), maintaining all heights, paddings, margins, and gaps while enabling automatic vertical scrolling when the window size is small.
 - Git Integration: Fixed layout and control alignment in `GitMergeWindow` (`GitMergeWindow.uxml` and `GitIntegrationStyles.uss`), synchronizing label widths to 110px, zeroing toggle input margins, organizing merge options logically, and adding descriptive tooltips.
+- Git Integration: Fixed target branch label in `GitMergeWindow` displaying `"--"` instead of the actual branch name by ensuring `SetTargetBranch` updates before and during initialization.
 
 
 ## [0.6.4] - 2026-09-16

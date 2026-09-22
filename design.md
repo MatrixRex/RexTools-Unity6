@@ -80,9 +80,11 @@ Whenever creating a new window or modifying an existing one, you MUST follow thi
 
 ## Standard Modal Dialog & Popup Layout Structure (MANDATORY)
 
-For utility popups, modal confirmation/creation windows, and dialogs:
-1. **Root**: Use `class="rex-root-padding rex-modal-root"` with `style="flex-grow: 1; justify-content: space-between;"`.
-2. **Field Label Width**: Enforce uniform fixed width (`110px`, `min-width: 110px`, `max-width: 110px`, `margin-right: 6px`) across all labels (`.rex-form-field > .unity-base-field__label`, `.rex-form-toggle > .unity-toggle__label`, `.rex-form-label`).
-3. **Toggle Checkmark Alignment**: Use `.rex-form-toggle > .unity-toggle__input { margin-left: 0; padding-left: 0; }` so checkboxes align with text and dropdown fields. Keep toggle labels concise (1-2 words) to avoid wrapping; place descriptions in `tooltip`.
-4. **Action Buttons**: Place in bottom `.rex-modal-btn-row`. Cancel button: `.rex-modal-cancel-btn` (`flex-grow: 1`), Submit button: `.rex-modal-submit-btn` (`flex-grow: 2`), `height: 32px`.
+For utility popups, modal confirmation/creation windows, and dialogs, you MUST adhere to the **3-Tier Anti-Squash Architecture**:
+1. **Root**: Use `class="rex-root-padding rex-modal-root"` (`flex-grow: 1; height: 100%; justify-content: space-between;`).
+2. **Header (Fixed)**: Place at top: `.rex-header-row.rex-modal-header` with `flex-shrink: 0;`.
+3. **Scrollable Housing Container (Anti-Squash)**: All settings cards, boxes, and form fields MUST be housed inside `<ui:ScrollView mode="Vertical" class="rex-modal-content-scroll">` (`flex-grow: 1; flex-shrink: 1; min-height: 0;`). Children inside automatically inherit `flex-shrink: 0` (or explicitly use `.rex-no-squash`), preventing cards, inputs, margins, and paddings from ever collapsing or squashing when resized small.
+4. **Field Label Width**: Enforce uniform fixed width (`110px`, `min-width: 110px`, `max-width: 110px`, `margin-right: 6px`) across all labels (`.rex-form-field > .unity-base-field__label`, `.rex-form-toggle > .unity-toggle__label`, `.rex-form-label`).
+5. **Toggle Checkmark Alignment**: Use `.rex-form-toggle > .unity-toggle__input { margin-left: 0; padding-left: 0; }` so checkboxes align with text and dropdown fields. Keep toggle labels concise (1-2 words) to avoid wrapping; place descriptions in `tooltip`.
+6. **Action Buttons (Fixed)**: Place in bottom `.rex-modal-btn-row` (`flex-shrink: 0;`). Cancel button: `.rex-modal-cancel-btn` (`flex-grow: 1; height: 32px;`), Submit button: `.rex-modal-submit-btn` (`flex-grow: 2; height: 32px;`).
 

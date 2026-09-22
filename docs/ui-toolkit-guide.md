@@ -399,17 +399,22 @@ public void CreateGUI()
 
 ## 13. Standardized Modal Dialog & Popup Layout Structure (MANDATORY)
 
-To prevent misaligned form controls, crooked labels, and inconsistent button rows across new utility/modal windows, all dialog windows MUST follow this standardized layout hierarchy and styling contract.
+To prevent misaligned form controls, crooked labels, and window squashing across new utility/modal windows, all dialog windows MUST follow this standardized layout hierarchy and styling contract.
 
-### The Alignment Pitfall
-In Unity UI Toolkit, different controls have different internal margins:
-- `BaseField` (`TextField`, `DropdownField`, etc.) puts `.unity-base-field__label` on the left.
-- `Toggle` puts `.unity-toggle__input` with a default `margin-left: 3px` and variable padding.
-- Standalone `Label` elements in custom rows have no default right margin.
-- If labels do not have an identical fixed `width`, `min-width`, `max-width`, and `margin-right`, controls stagger horizontally across lines.
+### The Pitfalls
+1. **Misalignment:** Different controls have different internal margins (`BaseField` vs `Toggle` vs static `Label`). Without fixed label widths and toggle margin resets, inputs stagger.
+2. **Squashing upon Resize:** In UI Toolkit, flex elements default to `flex-shrink: 1`. When an `EditorWindow` is resized or docked smaller, Unity squashes internal cards, commit boxes, labels, padding, and gaps rather than showing scrollbars.
+
+### The 3-Tier Anti-Squash Architecture
+Every modal dialog or utility popup MUST be divided into three distinct vertical zones:
+1. **Tier 1 — Fixed Header:** Top brand and title row (`.rex-header-row.rex-modal-header` with `flex-shrink: 0;`).
+2. **Tier 2 — Scrollable Housing Container:** The central content area MUST be wrapped in `<ui:ScrollView mode="Vertical" class="rex-modal-content-scroll">` (`flex-grow: 1; flex-shrink: 1; min-height: 0;`).
+   - Content housed inside this parent container (`.rex-box`, `.rex-form-field`, `.rex-form-toggle`, `.rex-row`, `.unity-base-field`, `.unity-toggle`, and `.rex-no-squash`) automatically has `flex-shrink: 0;`.
+   - This guarantees that card heights, paddings, margins, and gaps are 100% preserved, and an auto-scrollbar smoothly appears when the window height is constrained.
+3. **Tier 3 — Fixed Footer Action Buttons:** Bottom button row (`.rex-modal-btn-row` with `flex-shrink: 0;`).
 
 ### Visual & Architectural Rules
-1. **Root Container:** Always use `class="rex-root-padding rex-modal-root"` with `style="flex-grow: 1; justify-content: space-between;"`. Wrap form content in a top container, and action buttons in a bottom row.
+1. **Root Container:** Always use `class="rex-root-padding rex-modal-root"` (`flex-grow: 1; height: 100%; justify-content: space-between;`).
 2. **Standard Label Width:** All form labels within a dialog (`.unity-base-field__label`, `.unity-toggle__label`, and static descriptor labels) MUST have an identical width:
    ```css
    .rex-form-field > .unity-base-field__label,
@@ -438,21 +443,21 @@ In Unity UI Toolkit, different controls have different internal margins:
    - Cancel button: `.rex-modal-cancel-btn` (`flex-grow: 1; height: 32px; margin-right: 4px;`)
    - Primary action button: `.rex-modal-submit-btn` (`flex-grow: 2; height: 32px; margin-left: 4px;`)
 
-### Standard Modal UXML Template
+### Standard Modal UXML Template (Anti-Squash Compliant)
 ```xml
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
-    <ui:VisualElement class="rex-root-padding rex-modal-root" style="flex-grow: 1; justify-content: space-between;">
-        <ui:VisualElement>
-            <!-- 1. Header -->
-            <ui:VisualElement class="rex-header-row">
-                <ui:VisualElement class="rex-header-stack">
-                    <ui:Label text="REXTOOLS" class="rex-brand-label" />
-                    <ui:Label text="Dialog Title" class="rex-tool-title" />
-                </ui:VisualElement>
+    <ui:VisualElement class="rex-root-padding rex-modal-root">
+        <!-- 1. Fixed Header -->
+        <ui:VisualElement class="rex-header-row rex-modal-header">
+            <ui:VisualElement class="rex-header-stack">
+                <ui:Label text="REXTOOLS" class="rex-brand-label" />
+                <ui:Label text="Dialog Title" class="rex-tool-title" />
             </ui:VisualElement>
+        </ui:VisualElement>
 
-            <!-- 2. Settings Box -->
-            <ui:VisualElement class="rex-box" style="margin-top: 10px;">
+        <!-- 2. Scrollable Housing Container (Prevents Squashing) -->
+        <ui:ScrollView mode="Vertical" class="rex-modal-content-scroll">
+            <ui:VisualElement class="rex-box rex-no-squash" style="margin-top: 6px; margin-bottom: 2px;">
                 <ui:Label text="CONFIGURATION" class="rex-section-label" />
 
                 <!-- Static descriptor row -->
@@ -466,13 +471,13 @@ In Unity UI Toolkit, different controls have different internal margins:
                 <ui:DropdownField name="type-field" label="Type" class="rex-form-field" />
 
                 <!-- Toggles -->
-                <ui:Toggle name="option-toggle" label="Option Enabled" value="true" class="rex-form-toggle" tooltip="Extended description goes in the tooltip." />
+                <ui:Toggle name="option-toggle" label="Auto-Stash" value="true" class="rex-form-toggle" tooltip="Extended description goes in the tooltip." />
 
                 <ui:Label name="error-label" text="" style="color: rgb(255, 100, 100); font-size: 10px; margin-top: 4px;" class="rex-hidden" />
             </ui:VisualElement>
-        </ui:VisualElement>
+        </ui:ScrollView>
 
-        <!-- 3. Action Buttons -->
+        <!-- 3. Fixed Action Buttons -->
         <ui:VisualElement class="rex-row rex-modal-btn-row">
             <ui:Button name="cancel-btn" text="CANCEL" class="rex-button rex-modal-cancel-btn" />
             <ui:Button name="submit-btn" text="CONFIRM" class="rex-action-button rex-action-button--pack rex-modal-submit-btn" />
@@ -480,3 +485,4 @@ In Unity UI Toolkit, different controls have different internal margins:
     </ui:VisualElement>
 </ui:UXML>
 ```
+

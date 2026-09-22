@@ -1,15 +1,17 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi:noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <ui:VisualElement class="rex-root-padding git-merge-window-root" style="flex-grow: 1; justify-content: space-between;">
-        <ui:VisualElement>
-            <ui:VisualElement class="rex-header-row">
-                <ui:VisualElement class="rex-header-stack">
-                    <ui:Label text="REXTOOLS" class="rex-brand-label" />
-                    <ui:Label text="Merge Branch" class="rex-tool-title" />
-                </ui:VisualElement>
+    <ui:VisualElement class="rex-root-padding git-merge-window-root rex-modal-root">
+        <!-- Fixed Header -->
+        <ui:VisualElement class="rex-header-row rex-modal-header">
+            <ui:VisualElement class="rex-header-stack">
+                <ui:Label text="REXTOOLS" class="rex-brand-label" />
+                <ui:Label text="Merge Branch" class="rex-tool-title" />
             </ui:VisualElement>
+        </ui:VisualElement>
 
+        <!-- Scrollable Content Area (Auto-scrolling when height is constrained, preserves all spacing and padding) -->
+        <ui:ScrollView mode="Vertical" class="rex-modal-content-scroll git-merge-scroll">
             <!-- Merge Target & Source Box -->
-            <ui:VisualElement class="rex-box" style="margin-top: 10px;">
+            <ui:VisualElement class="rex-box rex-no-squash" style="margin-top: 6px; margin-bottom: 2px;">
                 <ui:Label text="MERGE CONFIGURATION" class="rex-section-label" />
 
                 <!-- Target Branch Indicator -->
@@ -21,30 +23,34 @@
                 <!-- Source Branch Selector -->
                 <ui:DropdownField name="source-branch-field" label="Source Branch" class="git-merge-field" />
 
-                <!-- Incoming Commits Preview Box -->
-                <ui:VisualElement name="preview-box" class="git-merge-preview-box">
-                    <ui:VisualElement class="rex-row git-merge-preview-header-row">
-                        <ui:Label name="preview-count-label" text="Comparing branches..." class="git-merge-preview-title" />
-                        <ui:Label name="ff-badge" text="--" class="git-merge-ff-badge rex-hidden" />
+                <!-- Source Commit Card -->
+                <ui:VisualElement name="source-commit-card" class="git-merge-commit-card rex-no-squash">
+                    <!-- Line 1: Hash and Incoming Count Badge -->
+                    <ui:VisualElement class="rex-row git-merge-commit-header-row">
+                        <ui:VisualElement class="rex-row" style="align-items: center; margin-bottom: 0;">
+                            <ui:Label text="COMMIT" class="git-merge-commit-tag" />
+                            <ui:Label name="commit-hash-label" text="-------" class="git-merge-hash-label" />
+                        </ui:VisualElement>
+                        <ui:Label name="commit-incoming-badge" text="Checking..." class="git-merge-incoming-badge" />
                     </ui:VisualElement>
-                    <ui:ScrollView name="preview-commits-scroll" class="git-merge-commits-scroll">
-                        <ui:Label name="preview-commits-empty" text="Select a branch to preview incoming changes." class="git-merge-commit-item-empty" />
-                    </ui:ScrollView>
+                    <!-- Line 2: Commit Message -->
+                    <ui:Label name="commit-msg-label" text="Select a source branch..." class="git-merge-msg-label" />
+                    <!-- Line 3: Author and Relative Date -->
+                    <ui:Label name="commit-meta-label" text="" class="git-merge-meta-label" />
                 </ui:VisualElement>
 
                 <!-- Merge Options -->
                 <ui:Label text="OPTIONS" class="rex-section-label" style="margin-top: 8px;" />
-                <ui:DropdownField name="strategy-field" label="Merge Strategy" class="git-merge-field" />
-                <ui:Toggle name="fetch-toggle" label="Fetch Remote" value="true" class="git-merge-toggle" tooltip="Fetch latest commits from remote for the source branch before merging" />
                 <ui:Toggle name="autostash-toggle" label="Auto-Stash" value="true" class="git-merge-toggle" tooltip="Automatically stash and restore uncommitted local changes before merge" />
 
                 <ui:Label name="error-label" text="" class="git-merge-error rex-hidden" />
             </ui:VisualElement>
-        </ui:VisualElement>
+        </ui:ScrollView>
 
-        <ui:VisualElement class="rex-row git-merge-btn-row">
-            <ui:Button name="cancel-btn" text="CANCEL" class="rex-button git-merge-cancel-btn" />
-            <ui:Button name="merge-btn" text="MERGE BRANCH" class="rex-action-button rex-action-button--pack git-merge-submit-btn" />
+        <!-- Fixed Action Buttons Row -->
+        <ui:VisualElement class="rex-row git-merge-btn-row rex-modal-btn-row">
+            <ui:Button name="cancel-btn" text="CANCEL" class="rex-button git-merge-cancel-btn rex-modal-cancel-btn" />
+            <ui:Button name="merge-btn" text="MERGE BRANCH" class="rex-action-button rex-action-button--pack git-merge-submit-btn rex-modal-submit-btn" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

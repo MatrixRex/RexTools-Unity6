@@ -1135,6 +1135,47 @@ namespace RexTools.GitIntegration.Editor
         }
 
         /// <summary>
+        /// Retrieves the latest commit information (SHA and message) for a given branch or ref.
+        /// </summary>
+        public static async Task<string> GetLatestCommitSummaryAsync(string branchOrRef)
+        {
+            if (!HasGitRepository() || string.IsNullOrEmpty(branchOrRef)) return "";
+            string commitInfo = "";
+            await RunCommandAsync($"log -1 --format=\"%h - %s\" \"{branchOrRef}\"", line =>
+            {
+                if (!string.IsNullOrWhiteSpace(line) && string.IsNullOrEmpty(commitInfo))
+                {
+                    commitInfo = line.Trim();
+                }
+            }, null);
+            return commitInfo;
+        }
+
+        /// <summary>
+        /// Retrieves detailed commit information (hash, subject, author, relativeDate) for a branch or ref.
+        /// </summary>
+        public static async Task<(string hash, string subject, string author, string relativeDate)> GetLatestCommitDetailAsync(string branchOrRef)
+        {
+            if (!HasGitRepository() || string.IsNullOrEmpty(branchOrRef)) return ("", "", "", "");
+            string outputLine = "";
+            await RunCommandAsync($"log -1 --format=\"%h%x09%s%x09%an%x09%cr\" \"{branchOrRef}\"", line =>
+            {
+                if (!string.IsNullOrWhiteSpace(line) && string.IsNullOrEmpty(outputLine))
+                {
+                    outputLine = line.Trim();
+                }
+            }, null);
+
+            if (string.IsNullOrEmpty(outputLine)) return ("", "", "", "");
+            string[] parts = outputLine.Split('\t');
+            string hash = parts.Length > 0 ? parts[0] : "";
+            string subject = parts.Length > 1 ? parts[1] : "";
+            string author = parts.Length > 2 ? parts[2] : "";
+            string relativeDate = parts.Length > 3 ? parts[3] : "";
+            return (hash, subject, author, relativeDate);
+        }
+
+        /// <summary>
         /// Checks whether the target branch can be fast-forward merged into current HEAD.
         /// </summary>
         public static async Task<bool> CanFastForwardAsync(string sourceBranch)

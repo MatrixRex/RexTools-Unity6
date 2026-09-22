@@ -1,27 +1,30 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi:noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <ui:VisualElement class="rex-root-padding" style="flex-grow: 1; justify-content: space-between;">
-        <ui:VisualElement>
-            <ui:VisualElement class="rex-header-row">
-                <ui:VisualElement class="rex-header-stack">
-                    <ui:Label text="REXTOOLS" class="rex-brand-label" />
-                    <ui:Label text="Create New Branch" class="rex-tool-title" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-
-            <ui:VisualElement class="rex-box" style="margin-top: 10px;">
-                <ui:Label text="BRANCH SETTINGS" class="rex-section-label" />
-
-                <ui:TextField name="branch-name-field" label="Branch Name" class="git-create-branch-field" />
-                <ui:DropdownField name="base-branch-field" label="Based On" class="git-create-branch-field" />
-                <ui:Toggle name="checkout-toggle" label="Checkout Branch" value="true" class="git-create-branch-toggle" />
-
-                <ui:Label name="error-label" text="" class="git-create-branch-error rex-hidden" />
+    <ui:VisualElement class="rex-root-padding rex-modal-root">
+        <!-- Fixed Header -->
+        <ui:VisualElement class="rex-header-row rex-modal-header">
+            <ui:VisualElement class="rex-header-stack">
+                <ui:Label text="REXTOOLS" class="rex-brand-label" />
+                <ui:Label text="Create New Branch" class="rex-tool-title" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement class="rex-row git-create-branch-btn-row">
-            <ui:Button name="cancel-btn" text="CANCEL" class="rex-button git-create-branch-cancel-btn" />
-            <ui:Button name="create-btn" text="CREATE BRANCH" class="rex-action-button rex-action-button--pack git-create-branch-submit-btn" />
+        <!-- Scrollable Content Area -->
+        <ui:ScrollView mode="Vertical" class="rex-modal-content-scroll">
+            <ui:VisualElement class="rex-box rex-no-squash" style="margin-top: 6px; margin-bottom: 2px;">
+                <ui:Label text="BRANCH SETTINGS" class="rex-section-label" />
+
+                <ui:TextField name="branch-name-field" label="Branch Name" class="git-create-branch-field rex-form-field" />
+                <ui:DropdownField name="base-branch-field" label="Based On" class="git-create-branch-field rex-form-field" />
+                <ui:Toggle name="checkout-toggle" label="Checkout Branch" value="true" class="git-create-branch-toggle rex-form-toggle" />
+
+                <ui:Label name="error-label" text="" class="git-create-branch-error rex-hidden" />
+            </ui:VisualElement>
+        </ui:ScrollView>
+
+        <!-- Fixed Action Buttons Row -->
+        <ui:VisualElement class="rex-row git-create-branch-btn-row rex-modal-btn-row">
+            <ui:Button name="cancel-btn" text="CANCEL" class="rex-button git-create-branch-cancel-btn rex-modal-cancel-btn" />
+            <ui:Button name="create-btn" text="CREATE BRANCH" class="rex-action-button rex-action-button--pack git-create-branch-submit-btn rex-modal-submit-btn" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
