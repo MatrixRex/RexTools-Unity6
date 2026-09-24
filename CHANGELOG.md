@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.6.6] - 2026-09-24
+
 ### Fixed
 - Git Integration: Resolved "unsupported methods" main toolbar injection warning and element hiding in Unity 6000.3+ (Unity 6.3) by adopting the official `UnityEditor.Toolbars.MainToolbar` and `[MainToolbarElement]` API with native button, context menu, and state refreshing.
 - Git Integration: Preserved full backward compatibility for Unity versions prior to 6000.3 using conditional compilation (`UNITY_6000_3_OR_NEWER`) and legacy playmode zone injection fallback.
