@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.7.0] - 2026-09-24
+
 ### Added
 - Image Resizer: Added `Image Resizer` tool (`Tools > Rex Tools > Image Resizer`) to analyze texture folders, compare physical disk resolutions against `TextureImporter.maxTextureSize` (or active platform overrides), and downscale oversized master image files on disk via GPU.
 - Image Resizer: Added fast zero-allocation binary image header parser (`ImageHeaderReader.cs`) extracting dimensions in microseconds for PNG, JPEG, TGA, BMP, and PSD files.
