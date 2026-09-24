@@ -157,6 +157,18 @@ A dedicated editor for single-color palette textures (16x16, 32x32, 64x64). Segm
     8.  Use **Reset Grid Colors** or **Reset Selected** to revert cells back to their original texture colors.
     9.  Click **SAVE & OVERWRITE** to manually update the original PNG asset file on disk, or **Save As Copy...** to export to a new PNG file.
 
+### 🗜️ Image Resizer
+A batch image optimization system that scans folders, inspects the physical resolutions of texture files on disk, compares them against the `Max Size` defined in their Unity Texture Import Settings (or platform overrides), and downscales the actual source files on disk to match. This eliminates wasted repository storage, Git LFS bandwidth, and import overhead without affecting in-game visual fidelity.
+
+*   **Usage**:
+    1.  Go to `Tools > Rex Tools > Image Resizer`.
+    2.  Select or drag-and-drop a **Folder** to scan.
+    3.  Configure options: toggle **Subfolders**, **Backup** (safely keeps master files in `TextureBackups/`), **Enforce POT** (Power of Two rounding), and choose whether to check against **Default Max Size** or **Active Platform Override**.
+    4.  Click **SCAN FOLDER**.
+    5.  Review the scan summary, potential disk space savings, and categorized tabs (**All**, **Oversized**, **Optimal**).
+    6.  Select the desired items (oversized images are automatically pre-selected). Click on file names to focus them in the Project view.
+    7.  Click **RESIZE SELECTED** to batch process and downscale the physical files on disk via GPU.
+
 
 ---
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Image Resizer: Added `Image Resizer` tool (`Tools > Rex Tools > Image Resizer`) to analyze texture folders, compare physical disk resolutions against `TextureImporter.maxTextureSize` (or active platform overrides), and downscale oversized master image files on disk via GPU.
+- Image Resizer: Added fast zero-allocation binary image header parser (`ImageHeaderReader.cs`) extracting dimensions in microseconds for PNG, JPEG, TGA, BMP, and PSD files.
+- Image Resizer: Added `ImageResizerCore.cs` handling recursive folder scanning, aspect-ratio preserved downsampling, optional power-of-two rounding, sRGB/Linear color space fidelity (protecting normal maps), and format encoding (PNG, JPG, TGA, EXR).
+- Image Resizer: Added automatic safety backups preserving directory structure in `TextureBackups/` before files are overwritten.
+- Image Resizer: Added UI Toolkit window (`ImageResizerWindow.cs`, `.uxml`, `.uss`) adhering to 3-Tier Anti-Squash Architecture and standard layout alignment, featuring real-time `RexSearchBar` filtering, filter tabs (All, Oversized, Optimal), disk savings metrics, and single-click asset pinging in the Project view.
 
 ## [0.6.6] - 2026-09-24
 

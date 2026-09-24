@@ -1,0 +1,115 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi:noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <ui:VisualElement class="rex-root-padding rex-modal-root">
+        <!-- Tier 1: Fixed Header -->
+        <ui:VisualElement class="rex-header-row rex-modal-header">
+            <ui:VisualElement class="rex-header-stack">
+                <ui:Label text="REXTOOLS" class="rex-brand-label" />
+                <ui:Label text="Image Resizer" class="rex-tool-title" />
+            </ui:VisualElement>
+            <ui:Button name="help-btn" class="rex-help-btn" tooltip="Toggle Instructions" />
+        </ui:VisualElement>
+
+        <!-- Help Box -->
+        <ui:VisualElement name="help-box" class="rex-help-box rex-box rex-hidden">
+            <ui:Label text="HOW TO USE IMAGE RESIZER:" class="rex-help-text-title" />
+            <ui:Label text="• Select or drop a folder containing your texture assets." class="rex-help-text-item" />
+            <ui:Label text="• Click 'SCAN FOLDER' to compare source file resolutions against their Max Size in Texture Import Settings." class="rex-help-text-item" />
+            <ui:Label text="• Oversized files will be highlighted and pre-selected." class="rex-help-text-item" />
+            <ui:Label text="• Click 'RESIZE SELECTED' to downscale the physical files on disk via GPU, saving substantial project and repository disk space." class="rex-help-text-item" />
+            <ui:Label text="• Enable 'Backup' to safely preserve original high-resolution master files before resizing." class="rex-help-text-item" />
+        </ui:VisualElement>
+
+        <!-- Tier 2: Scrollable Housing Container (Anti-Squash Compliant) -->
+        <ui:ScrollView mode="Vertical" class="rex-modal-content-scroll">
+            <!-- Configuration Box -->
+            <ui:VisualElement class="rex-box rex-no-squash" style="margin-top: 4px; margin-bottom: 8px;">
+                <ui:Label text="SCAN CONFIGURATION" class="rex-section-label" />
+
+                <!-- Folder Selector Row -->
+                <ui:VisualElement class="rex-row" style="margin-bottom: 6px;">
+                    <ui:Label text="Folder:" class="image-resizer-form-label" />
+                    <ui:VisualElement name="folder-selector-container" style="flex-grow: 1; flex-shrink: 1; min-width: 0;" />
+                </ui:VisualElement>
+
+                <!-- Check Against Field -->
+                <ui:DropdownField name="check-mode-field" label="Check Against" class="image-resizer-form-field rex-form-field" tooltip="Compare source resolution against Default Max Size or Active Platform Override" />
+
+                <!-- Toggles Row -->
+                <ui:VisualElement class="image-resizer-toggles-row">
+                    <ui:Toggle name="subfolders-toggle" label="Subfolders" value="true" class="image-resizer-inline-toggle" tooltip="Recursively scan all subdirectories inside the selected folder" />
+                    <ui:Toggle name="backup-toggle" label="Backup" value="true" class="image-resizer-inline-toggle" tooltip="Create a backup copy of original images before resizing" />
+                    <ui:Toggle name="pot-toggle" label="Enforce POT" value="false" class="image-resizer-inline-toggle" tooltip="Round target dimensions to nearest Power-of-Two (e.g. 512, 1024)" />
+                </ui:VisualElement>
+
+                <!-- Scan Button -->
+                <ui:Button name="scan-btn" text="SCAN FOLDER" class="rex-action-button rex-action-button--pack" style="height: 32px; margin-top: 2px;" />
+            </ui:VisualElement>
+
+            <!-- Results Summary & Filter Panel (Visible after scan) -->
+            <ui:VisualElement name="results-summary-panel" class="rex-box rex-no-squash rex-hidden" style="margin-bottom: 8px;">
+                <ui:Label text="SCAN SUMMARY &amp; FILTERS" class="rex-section-label" />
+
+                <!-- Statistics Metrics Card -->
+                <ui:VisualElement class="rex-stats-card">
+                    <ui:VisualElement class="rex-stats-row">
+                        <ui:VisualElement class="rex-stats-item">
+                            <ui:Label name="stat-total" text="0" class="rex-stats-val" />
+                            <ui:Label text="Total" class="rex-stats-label" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="rex-stats-item">
+                            <ui:Label name="stat-oversized" text="0" class="rex-stats-val rex-stats-val--oversized" />
+                            <ui:Label text="Oversized" class="rex-stats-label" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="rex-stats-item">
+                            <ui:Label name="stat-optimal" text="0" class="rex-stats-val rex-stats-val--optimal" />
+                            <ui:Label text="Optimal" class="rex-stats-label" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="rex-stats-item">
+                            <ui:Label name="stat-savings" text="0 MB" class="rex-stats-val rex-stats-val--savings" />
+                            <ui:Label text="Savings" class="rex-stats-label" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Search Bar Container -->
+                <ui:VisualElement name="search-bar-container" style="margin-bottom: 5px;" />
+
+                <!-- Filter Tabs and Selection Helpers -->
+                <ui:VisualElement class="rex-row" style="justify-content: space-between; align-items: center;">
+                    <ui:VisualElement class="rex-filter-row">
+                        <ui:Button name="filter-all-btn" text="All (0)" class="rex-filter-btn rex-filter-btn--active" />
+                        <ui:Button name="filter-oversized-btn" text="Oversized (0)" class="rex-filter-btn" />
+                        <ui:Button name="filter-optimal-btn" text="Optimal (0)" class="rex-filter-btn" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="rex-selection-helpers">
+                        <ui:Button name="select-all-btn" text="All" class="rex-mini-btn" tooltip="Select all visible images" />
+                        <ui:Button name="deselect-all-btn" text="None" class="rex-mini-btn" tooltip="Deselect all images" />
+                        <ui:Button name="select-oversized-btn" text="Oversized" class="rex-mini-btn" tooltip="Select only oversized images" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Results Table Box (Visible after scan) -->
+            <ui:VisualElement name="results-table-panel" class="rex-box rex-hidden" style="flex-grow: 1; min-height: 200px; padding: 0;">
+                <!-- Table Header -->
+                <ui:VisualElement class="rex-resizer-table-header">
+                    <ui:Label text="" style="width: 18px;" />
+                    <ui:Label text="" style="width: 21px;" />
+                    <ui:Label text="NAME" class="rex-th" style="flex-grow: 1; min-width: 60px;" />
+                    <ui:Label text="RESOLUTION" class="rex-th" style="width: 110px; -unity-text-align: middle-center;" />
+                    <ui:Label text="SIZE" class="rex-th" style="width: 50px; -unity-text-align: middle-right; margin-right: 4px;" />
+                    <ui:Label text="STATUS" class="rex-th" style="width: 60px; -unity-text-align: middle-center;" />
+                </ui:VisualElement>
+
+                <!-- Scrollable Item Rows Container -->
+                <ui:ScrollView name="items-scroll-view" mode="Vertical" style="flex-grow: 1; max-height: 380px;" />
+            </ui:VisualElement>
+        </ui:ScrollView>
+
+        <!-- Tier 3: Fixed Footer Action Row -->
+        <ui:VisualElement class="rex-row rex-modal-btn-row">
+            <ui:Button name="clear-btn" text="CLEAR" class="rex-button rex-modal-cancel-btn" tooltip="Clear scan results and reset list" />
+            <ui:Button name="resize-btn" text="RESIZE SELECTED (0)" class="rex-action-button rex-action-button--pack rex-modal-submit-btn" tooltip="Resize selected images on disk" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
