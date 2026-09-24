@@ -1,23 +1,36 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
+#if UNITY_6000_3_OR_NEWER
+using UnityEditor.Toolbars;
+#endif
 
 namespace RexTools.GitIntegration.Editor
 {
     /// <summary>
-    /// Injects a Git branch label and status indicator into the PlayMode zone of the main editor toolbar.
+    /// Injects a Git branch label and status indicator into the Unity main editor toolbar.
+    /// Uses official UnityEditor.Toolbars API in Unity 6000.3+ and falls back to reflection-based injection in older versions.
     /// </summary>
     [InitializeOnLoad]
     public static class GitToolbarExtender
     {
+#if UNITY_6000_3_OR_NEWER
+        public const string ToolbarElementPath = "RexTools/Git Status";
+#endif
+
         private static string cachedBranchName = "--";
         private static bool cachedHasUpstream = true;
         private static int cachedAhead = 0;
         private static int cachedBehind = 0;
         private static int cachedModified = 0;
+        private static List<GitBranchInfo> cachedLocalBranches = new List<GitBranchInfo>();
+        private static List<string> cachedRemoteBranches = new List<string>();
+        private static bool isUpdatingStatus = false;
+
         private static double lastGitUpdateTime = 0.0;
         private const double GitUpdateInterval = 60.0; // 60 seconds
 
@@ -37,9 +50,15 @@ namespace RexTools.GitIntegration.Editor
         {
             EditorApplication.update += OnEditorUpdate;
             EditorApplication.focusChanged += OnFocusChanged;
-            
-            // Initial check
+
+#if UNITY_6000_3_OR_NEWER
+            // Clean up any legacy injected element from earlier reloads or older versions
+            CleanupLegacyToolbarElement();
+            _ = UpdateGitStatusAsync(true);
+#else
+            // Initial check for older Unity versions
             CheckAndInject(true);
+#endif
         }
 
         private static void OnFocusChanged(bool focused)
@@ -60,17 +79,258 @@ namespace RexTools.GitIntegration.Editor
                 {
                     lastSpinnerTime = now;
                     spinnerIndex = (spinnerIndex + 1) % SpinnerFrames.Length;
+#if UNITY_6000_3_OR_NEWER
+                    RequestToolbarRefresh();
+#else
                     UpdateSpinnerOnly();
+#endif
                 }
             }
 
+#if UNITY_6000_3_OR_NEWER
+            if (now - lastGitUpdateTime > GitUpdateInterval)
+            {
+                _ = UpdateGitStatusAsync(false);
+            }
+#else
             if (now - lastInjectionCheck > InjectionCheckInterval)
             {
                 lastInjectionCheck = now;
                 CheckAndInject(false);
             }
+#endif
         }
 
+        /// <summary>
+        /// Resets the git check timer to trigger a fresh git CLI query next check.
+        /// </summary>
+        public static void ForceRefresh()
+        {
+            lastGitUpdateTime = 0.0;
+#if UNITY_6000_3_OR_NEWER
+            _ = UpdateGitStatusAsync(true);
+#else
+            CheckAndInject(true);
+#endif
+        }
+
+        private static string GetButtonText()
+        {
+            string text = $"Git: {cachedBranchName}";
+            if (GitRunner.IsRunningNetworkCommand)
+            {
+                text += $" [{SpinnerFrames[spinnerIndex]}]";
+            }
+            else if (!cachedHasUpstream || cachedAhead > 0 || cachedBehind > 0 || cachedModified > 0)
+            {
+                text += " *";
+            }
+            return text;
+        }
+
+        private static string GetButtonTooltip()
+        {
+            string tooltip = $"Branch: {cachedBranchName}\n";
+            if (GitRunner.HasGitRepository())
+            {
+                if (!cachedHasUpstream)
+                {
+                    tooltip += "Branch not published to remote\n";
+                }
+                tooltip += $"Ahead: {cachedAhead} commits\nBehind: {cachedBehind} commits\nModified files: {cachedModified}\nLeft-click: Open window | Right-click: Branch menu";
+            }
+            else
+            {
+                tooltip += "No Git repository found.";
+            }
+            return tooltip;
+        }
+
+        private static async Task UpdateGitStatusAsync(bool force)
+        {
+            if (isUpdatingStatus) return;
+
+            double now = EditorApplication.timeSinceStartup;
+            if (!force && now - lastGitUpdateTime <= GitUpdateInterval && cachedBranchName != "--")
+            {
+                return;
+            }
+
+            isUpdatingStatus = true;
+            try
+            {
+                lastGitUpdateTime = now;
+                cachedBranchName = await GitRunner.GetCurrentBranchAsync();
+
+                if (GitRunner.HasGitRepository())
+                {
+                    cachedHasUpstream = await GitRunner.HasUpstreamBranchAsync();
+                    (cachedAhead, cachedBehind) = await GitRunner.GetSyncCountsAsync();
+                    cachedModified = await GitRunner.GetModifiedFilesCountAsync();
+
+                    try
+                    {
+                        cachedLocalBranches = await GitRunner.GetLocalBranchesDetailedAsync();
+                        cachedRemoteBranches = await GitRunner.GetRemoteBranchesAsync();
+                    }
+                    catch { }
+                }
+                else
+                {
+                    cachedHasUpstream = true;
+                    cachedAhead = 0;
+                    cachedBehind = 0;
+                    cachedModified = 0;
+                    cachedLocalBranches.Clear();
+                    cachedRemoteBranches.Clear();
+                }
+
+#if UNITY_6000_3_OR_NEWER
+                RequestToolbarRefresh();
+#endif
+            }
+            finally
+            {
+                isUpdatingStatus = false;
+            }
+        }
+
+#if UNITY_6000_3_OR_NEWER
+        private static void RequestToolbarRefresh()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                try
+                {
+                    MainToolbar.Refresh(ToolbarElementPath);
+                }
+                catch { }
+            };
+        }
+
+        [MainToolbarElement(ToolbarElementPath, defaultDockPosition = MainToolbarDockPosition.Middle)]
+        public static MainToolbarElement CreateGitToolbarButton()
+        {
+            if (cachedBranchName == "--" && !isUpdatingStatus)
+            {
+                _ = UpdateGitStatusAsync(false);
+            }
+
+            var content = new MainToolbarContent(GetButtonText(), GetButtonTooltip());
+            var btn = new MainToolbarButton(content, () =>
+            {
+                GitIntegrationWindow.ShowWindow();
+            })
+            {
+                populateContextMenu = PopulateToolbarContextMenu
+            };
+            return btn;
+        }
+
+        private static void PopulateToolbarContextMenu(DropdownMenu menu)
+        {
+            if (menu == null) return;
+
+            if (!GitRunner.HasGitRepository())
+            {
+                menu.AppendAction("Open Git Integration Window", _ => GitIntegrationWindow.ShowWindow());
+                menu.AppendAction("Refresh Git Status", _ => ForceRefresh());
+                return;
+            }
+
+            string currentBranch = cachedBranchName;
+            if (cachedLocalBranches != null && cachedLocalBranches.Count > 0)
+            {
+                foreach (var b in cachedLocalBranches)
+                {
+                    string bName = b.Name;
+                    bool isCurrent = b.IsCurrent || bName == currentBranch;
+                    menu.AppendAction(
+                        $"Switch Branch/Local/{bName}",
+                        async _ =>
+                        {
+                            if (!isCurrent)
+                            {
+                                var (success, error) = await GitRunner.SwitchBranchAsync(bName);
+                                if (success)
+                                {
+                                    AssetDatabase.Refresh();
+                                    ForceRefresh();
+                                    GitIntegrationWindow.RefreshAfterBranchOperation();
+                                }
+                                else
+                                {
+                                    EditorUtility.DisplayDialog("Switch Branch Failed", error, "OK");
+                                }
+                            }
+                        },
+                        _ => isCurrent ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal
+                    );
+                }
+            }
+
+            if (cachedRemoteBranches != null && cachedRemoteBranches.Count > 0)
+            {
+                foreach (var r in cachedRemoteBranches)
+                {
+                    string rName = r;
+                    menu.AppendAction(
+                        $"Switch Branch/Remote/{rName}",
+                        async _ =>
+                        {
+                            var (success, error) = await GitRunner.SwitchBranchAsync(rName);
+                            if (success)
+                            {
+                                AssetDatabase.Refresh();
+                                ForceRefresh();
+                                GitIntegrationWindow.RefreshAfterBranchOperation();
+                            }
+                            else
+                            {
+                                EditorUtility.DisplayDialog("Checkout Remote Branch Failed", error, "OK");
+                            }
+                        }
+                    );
+                }
+            }
+
+            menu.AppendSeparator("");
+            menu.AppendAction("Create New Branch...", _ =>
+            {
+                GitCreateBranchWindow.Open(currentBranch, ForceRefresh);
+            });
+            menu.AppendAction("Open Git Integration Window", _ =>
+            {
+                GitIntegrationWindow.ShowWindow();
+            });
+            menu.AppendAction("Refresh Git Status", _ =>
+            {
+                ForceRefresh();
+            });
+        }
+
+        private static void CleanupLegacyToolbarElement()
+        {
+            try
+            {
+                Type toolbarType = typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.Toolbar");
+                if (toolbarType == null) return;
+                var toolbars = Resources.FindObjectsOfTypeAll(toolbarType);
+                if (toolbars == null || toolbars.Length == 0) return;
+                var toolbar = toolbars[0];
+                var rootField = toolbarType.GetField("m_Root", BindingFlags.NonPublic | BindingFlags.Instance);
+                var root = rootField?.GetValue(toolbar) as VisualElement;
+                if (root == null) return;
+
+                var legacyBtn = root.Q("rex-git-toolbar-btn");
+                if (legacyBtn != null)
+                {
+                    legacyBtn.RemoveFromHierarchy();
+                }
+            }
+            catch { }
+        }
+#else
         private static void UpdateSpinnerOnly()
         {
             try
@@ -90,19 +350,10 @@ namespace RexTools.GitIntegration.Editor
                 var btn = playZone.Q<Label>("rex-git-toolbar-btn");
                 if (btn != null)
                 {
-                    btn.text = $"Git: {cachedBranchName} [{SpinnerFrames[spinnerIndex]}]";
+                    btn.text = GetButtonText();
                 }
             }
-            catch {}
-        }
-
-        /// <summary>
-        /// Resets the git check timer to trigger a fresh git CLI query next check.
-        /// </summary>
-        public static void ForceRefresh()
-        {
-            lastGitUpdateTime = 0.0;
-            CheckAndInject(true);
+            catch { }
         }
 
         private static void CheckAndInject(bool forceGitUpdate)
@@ -142,7 +393,7 @@ namespace RexTools.GitIntegration.Editor
 
                     btn.RegisterCallback<MouseOverEvent>(evt => btn.style.backgroundColor = new Color(1, 1, 1, 0.1f));
                     btn.RegisterCallback<MouseOutEvent>(evt => btn.style.backgroundColor = Color.clear);
-                    
+
                     btn.RegisterCallback<ClickEvent>(evt =>
                     {
                         if (evt.button == 0)
@@ -158,7 +409,7 @@ namespace RexTools.GitIntegration.Editor
                     });
 
                     playZone.Add(btn);
-                    
+
                     _ = UpdateBranchLabelAsync(btn, true);
                 }
                 else
@@ -176,63 +427,25 @@ namespace RexTools.GitIntegration.Editor
         {
             if (btn == null) return;
 
-            double now = EditorApplication.timeSinceStartup;
-            if (force || now - lastGitUpdateTime > GitUpdateInterval || cachedBranchName == "--")
-            {
-                lastGitUpdateTime = now;
-                cachedBranchName = await GitRunner.GetCurrentBranchAsync();
-                
-                if (GitRunner.HasGitRepository())
-                {
-                    cachedHasUpstream = await GitRunner.HasUpstreamBranchAsync();
-                    (cachedAhead, cachedBehind) = await GitRunner.GetSyncCountsAsync();
-                    cachedModified = await GitRunner.GetModifiedFilesCountAsync();
-                }
-                else
-                {
-                    cachedHasUpstream = true;
-                    cachedAhead = 0;
-                    cachedBehind = 0;
-                    cachedModified = 0;
-                }
-            }
+            await UpdateGitStatusAsync(force);
 
-            string text = $"Git: {cachedBranchName}";
-            if (GitRunner.IsRunningNetworkCommand)
-            {
-                text += $" [{SpinnerFrames[spinnerIndex]}]";
-            }
-            else if (!cachedHasUpstream || cachedAhead > 0 || cachedBehind > 0 || cachedModified > 0)
-            {
-                text += " *";
-            }
-            btn.text = text;
+            btn.text = GetButtonText();
+            btn.tooltip = GetButtonTooltip();
 
-            string tooltip = $"Branch: {cachedBranchName}\n";
             if (GitRunner.HasGitRepository())
             {
-                if (!cachedHasUpstream)
-                {
-                    tooltip += "Branch not published to remote\n";
-                }
-                tooltip += $"Ahead: {cachedAhead} commits\nBehind: {cachedBehind} commits\nModified files: {cachedModified}\nLeft-click: Open window | Right-click: Branch menu";
-                
-                // Color based on theme skin
                 if (EditorGUIUtility.isProSkin)
-                    btn.style.color = new Color(0.4f, 0.8f, 1.0f); // Sleek cyan/blue for dark skin
+                    btn.style.color = new Color(0.4f, 0.8f, 1.0f);
                 else
-                    btn.style.color = new Color(0.0f, 0.35f, 0.7f); // Rich dark blue for light skin
+                    btn.style.color = new Color(0.0f, 0.35f, 0.7f);
             }
             else
             {
-                tooltip += "No Git repository found.";
-                
                 if (EditorGUIUtility.isProSkin)
-                    btn.style.color = new Color(0.7f, 0.7f, 0.7f); // Grey
+                    btn.style.color = new Color(0.7f, 0.7f, 0.7f);
                 else
-                    btn.style.color = new Color(0.2f, 0.2f, 0.2f); // Dark grey
+                    btn.style.color = new Color(0.2f, 0.2f, 0.2f);
             }
-            btn.tooltip = tooltip;
         }
 
         private static async void ShowToolbarContextMenu()
@@ -301,5 +514,6 @@ namespace RexTools.GitIntegration.Editor
 
             menu.ShowAsContext();
         }
+#endif
     }
 }
