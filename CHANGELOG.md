@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [0.8.0] - 2026-09-28
+
 ### Added
 - Prefab Placer: Added `Prefab Placer` Scene View tool (`Tools > Rex Tools > Prefab Placer`) with a UI Toolkit Scene View overlay (Enabled, Snap Mode, Anchor, Offset, Grab Mode, Keep Rotation, Random Rotate, World Y, Rotate/Scale Step) persisted through `RexProjectPrefs`.
 - Prefab Placer: Added Ctrl place mode with a live mesh preview at the cursor for the selected prefab. A Project prefab keeps its own rotation/scale; a Scene prefab instance keeps its current rotation/scale and parent. Ctrl + Left-click places (undoable) and selects the new instance, Ctrl + Right-click deletes the hovered prefab instance (highlighted red, undoable).
