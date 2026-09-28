@@ -1,0 +1,40 @@
+/* Prefab Placer — Scene View overlay */
+.rex-placer-panel {
+    min-width: 270px;
+    padding: 2px;
+}
+
+.rex-placer-panel > .rex-box {
+    margin-bottom: 4px;
+}
+
+.rex-placer-panel .rex-form-field,
+.rex-placer-panel .rex-form-toggle {
+    flex-shrink: 0;
+    margin-bottom: 4px;
+}
+
+.rex-placer-panel .rex-help-text-item {
+    color: rgb(170, 170, 170);
+    margin-bottom: 2px;
+}
+
+/* Scene View status pill */
+.rex-placer-hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    align-items: center;
+}
+
+.rex-placer-hud__label {
+    background-color: rgba(20, 20, 20, 0.85);
+    color: rgb(221, 221, 221);
+    border-color: rgb(51, 128, 255);
+    border-width: 1px;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 11px;
+    -unity-font-style: bold;
+}

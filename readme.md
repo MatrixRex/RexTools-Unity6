@@ -169,6 +169,17 @@ A batch image optimization system that scans folders, inspects the physical reso
     6.  Select the desired items (oversized images are automatically pre-selected). Click on file names to focus them in the Project view.
     7.  Click **RESIZE SELECTED** to batch process and downscale the physical files on disk via GPU.
 
+### 🧱 Prefab Placer
+A Scene View placement tool that snaps prefabs onto any rendered surface (no colliders required) with a live preview, plus Blender-style **G / R / S** modal move, rotate and scale.
+
+*   **Usage**:
+    1.  Go to `Tools > Rex Tools > Prefab Placer` to enable the tool and show its Scene View overlay.
+    2.  Pick a **Snap Mode**: **Off** (ignore surfaces, move on a plane), **Surface Normal** (tilt to the surface), **Upright** (sit on the surface, stay level), or **Y Plane** (no surface snapping; grab slides on the horizontal plane at the object's previous Y). Choose the **Anchor** (**Pivot** or **Bounds Bottom**) and an optional **Offset**.
+    3.  Select a prefab in the **Project** window (keeps the prefab's own rotation/scale) or a prefab instance in the **Scene** (keeps that instance's current rotation/scale and parent).
+    4.  Hold **Ctrl** over the Scene View to see a preview at the cursor. **Ctrl + Left-click** places it and selects the new instance (so the next placement keeps its rotation/scale); **Ctrl + Right-click** deletes the prefab instance highlighted in red.
+    5.  With scene objects selected, press **G** (grab), **R** (rotate) or **S** (scale) and move the mouse. Press **X / Y / Z** to constrain an axis, hold **Ctrl** to step, hold **Shift** while grabbing to slide on the Y plane from any snap mode, **Left-click / Enter** to confirm, **Right-click / Esc** to cancel. Grab snaps to surfaces using the current Snap Mode: **Grab Mode = Cursor** snaps the object to the surface under the cursor, **Offset** keeps its original offset from the cursor and snaps to the surface under the object's own screen position. Turn on **Keep Rotation** to keep the object's existing rotation while grabbing (surface alignment is applied on top instead of resetting it). Turn on **Random Rotate** to give each grabbed and placed object a random spin (the placement preview shows it before you click) (around world up when **World Y** is on, otherwise its own up axis, in multiples of **Rotate Step**). Rotate spins around the view axis by default, or around the world up axis when **World Y** is on.
+    6.  Turn **Enabled** off to restore Unity's default keys (e.g. R = Scale tool). Keys can be rebound in `Edit > Shortcuts > Rex Tools`.
+
 
 ---
 

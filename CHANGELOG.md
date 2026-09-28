@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Prefab Placer: Added `Prefab Placer` Scene View tool (`Tools > Rex Tools > Prefab Placer`) with a UI Toolkit Scene View overlay (Enabled, Snap Mode, Anchor, Offset, Grab Mode, Keep Rotation, Random Rotate, World Y, Rotate/Scale Step) persisted through `RexProjectPrefs`.
+- Prefab Placer: Added Ctrl place mode with a live mesh preview at the cursor for the selected prefab. A Project prefab keeps its own rotation/scale; a Scene prefab instance keeps its current rotation/scale and parent. Ctrl + Left-click places (undoable) and selects the new instance, Ctrl + Right-click deletes the hovered prefab instance (highlighted red, undoable).
+- Prefab Placer: Added collider-less surface snapping (`SurfaceRaycaster.cs`) using GPU picking plus mesh ray intersection, with terrain heightmap, collider and bounds fallbacks. Snap modes: Off (horizontal/camera plane), Surface Normal, Upright, Y Plane (grab slides on the horizontal plane at the object's previous Y; hold Shift while grabbing to use it from any mode); anchors: Pivot or Bounds Bottom.
+- Prefab Placer: Added Blender-style modal G (grab), R (rotate) and S (scale) for selected scene objects with X/Y/Z axis constraints, a **Grab Mode** (Cursor: snap to the surface under the cursor; Offset: keep the grab offset and sample the surface at the object's screen position), a **Keep Rotation** grab toggle (surface alignment layers over the existing rotation instead of resetting it), a **Random Rotate** toggle (random spin per grab and per placement, previewed before placing, around world up or the object's up axis per World Y, in Rotate Step increments), a **World Y** toggle (Rotate spins around world up instead of the view axis), Ctrl stepping, LMB/Enter confirm, RMB/Esc cancel, single-step undo, and a Scene View status HUD. Shortcuts use custom shortcut contexts (active only while the tool is enabled) and are rebindable under `Edit > Shortcuts > Rex Tools`.
+
 
 ## [0.7.0] - 2026-09-24
 
