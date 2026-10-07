@@ -94,6 +94,19 @@ namespace RexTools.PrefabPlacer.Editor
             pendingModalView.Repaint();
         }
 
+        internal static void CycleSnapMode()
+        {
+            int count = System.Enum.GetValues(typeof(SnapMode)).Length;
+            SnapMode next = (SnapMode)(((int)PrefabPlacerSettings.SnapMode + 1) % count);
+            PrefabPlacerSettings.SnapMode = next;
+
+            if (EditorWindow.focusedWindow is SceneView view)
+            {
+                view.ShowNotification(new GUIContent($"Snap Mode: {next}"), 1.0);
+                view.Repaint();
+            }
+        }
+
         internal static void ToggleModalAxis(ModalAxis axis)
         {
             if (!modal.IsActive) return;

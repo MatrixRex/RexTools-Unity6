@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Prefab Placer:** press `C` in the Scene View to cycle Snap Mode (Off, Surface Normal, Upright, Y Plane); the new mode is shown briefly as a Scene View notification. Rebindable in Edit > Shortcuts.
+- **Prefab Placer:** X/Y/Z constrained Grab / Rotate / Scale now follow the Scene View's native Global / Local pivot rotation toggle (previously always global; scale was always local).
+
+### Changed
+- **Prefab Placer:** the Scene View overlay is now a compact horizontal toolbar (like Unity's own tool overlay). Settings are toggle/cycle text buttons in a horizontal row with details in tooltips; Offset / Rotate Step / Scale Step sit in a collapsible values section.
+
 
 ## [0.8.0] - 2026-09-28
 

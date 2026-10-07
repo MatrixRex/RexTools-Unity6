@@ -1,33 +1,21 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
-    <ui:VisualElement class="rex-placer-panel">
-        <!-- Placement -->
-        <ui:VisualElement class="rex-box rex-no-squash">
-            <ui:Label text="PLACEMENT" class="rex-section-label" />
-            <ui:Toggle name="enabled-toggle" label="Enabled" class="rex-form-toggle" tooltip="Enables Ctrl place mode and the G / R / S transform keys in the Scene View. When off, Unity's default shortcuts and clicks apply." />
-            <ui:EnumField name="snap-field" label="Snap Mode" class="rex-form-field" tooltip="Off: ignore surfaces (move on a plane). Surface Normal: sit on the surface and tilt to its normal. Upright: sit on the surface and stay upright. Y Plane: no surface snapping, grab slides on the horizontal plane at the object's previous Y (hold Shift while grabbing to use it from any mode)." />
-            <ui:EnumField name="anchor-field" label="Anchor" class="rex-form-field" tooltip="Pivot: the object's pivot touches the surface. Bounds Bottom: the bottom of the mesh bounds touches the surface." />
-            <ui:FloatField name="offset-field" label="Offset" class="rex-form-field" tooltip="Extra distance along the object's up axis from the surface." />
+    <ui:VisualElement class="rex-placer-bar">
+        <ui:Button name="enabled-btn" class="rex-placer-btn" />
+        <ui:VisualElement class="rex-placer-sep" />
+        <ui:Button name="snap-btn" class="rex-placer-btn" />
+        <ui:Button name="anchor-btn" class="rex-placer-btn" />
+        <ui:VisualElement class="rex-placer-sep" />
+        <ui:Button name="grab-mode-btn" class="rex-placer-btn" />
+        <ui:Button name="keep-rotation-btn" class="rex-placer-btn" />
+        <ui:Button name="random-rotate-btn" class="rex-placer-btn" />
+        <ui:Button name="world-y-btn" class="rex-placer-btn" />
+        <ui:VisualElement class="rex-placer-sep" />
+        <ui:Button name="values-btn" class="rex-placer-btn" />
+        <ui:VisualElement name="values-panel" class="rex-placer-values">
+            <ui:FloatField name="offset-field" label="Off" class="rex-placer-value" tooltip="Surface Offset: extra distance along the object's up axis from the surface." />
+            <ui:FloatField name="rotate-step-field" label="Rot" class="rex-placer-value" tooltip="Rotate Step: rotation increment in degrees while holding Ctrl during Rotate (R)." />
+            <ui:FloatField name="scale-step-field" label="Scl" class="rex-placer-value" tooltip="Scale Step: scale increment while holding Ctrl during Scale (S)." />
         </ui:VisualElement>
-
-        <!-- Transform -->
-        <ui:VisualElement class="rex-box rex-no-squash">
-            <ui:Label text="TRANSFORM (G / R / S)" class="rex-section-label" />
-            <ui:EnumField name="grab-mode-field" label="Grab Mode" class="rex-form-field" tooltip="Cursor: the object snaps to the surface under the cursor. Offset: the object keeps its offset from the cursor and snaps to the surface under its own screen position." />
-            <ui:Toggle name="grab-keep-rotation-toggle" label="Keep Rotation" class="rex-form-toggle" tooltip="Grab (G): keep the object's existing rotation and apply surface alignment on top of it, instead of re-aligning (resetting) its up axis. Upright / Off leave the rotation unchanged; Surface Normal tilts it by the slope." />
-            <ui:Toggle name="grab-random-rotate-toggle" label="Random Rotate" class="rex-form-toggle" tooltip="Give each grabbed (G) and placed (Ctrl + LMB) object a random spin; the placement preview shows the spin before you click. Uses the rotate options: around world up when World Y is on, otherwise around the object's own up axis, in multiples of Rotate Step." />
-            <ui:Toggle name="rotate-world-y-toggle" label="World Y" class="rex-form-toggle" tooltip="Off: Rotate (R) spins around the view axis. On: Rotate (R) spins around the world up (Y) axis. X / Y / Z still override." />
-            <ui:FloatField name="rotate-step-field" label="Rotate Step" class="rex-form-field" tooltip="Rotation increment in degrees while holding Ctrl during Rotate (R)." />
-            <ui:FloatField name="scale-step-field" label="Scale Step" class="rex-form-field" tooltip="Scale increment while holding Ctrl during Scale (S)." />
-        </ui:VisualElement>
-
-        <!-- Keys -->
-        <ui:VisualElement class="rex-box rex-no-squash">
-            <ui:Label text="KEYS" class="rex-section-label" />
-            <ui:Label text="• Hold Ctrl: preview selected prefab (Project or Scene)" class="rex-help-text-item" />
-            <ui:Label text="• Ctrl + LMB: place  ·  Ctrl + RMB: delete hovered prefab" class="rex-help-text-item" />
-            <ui:Label text="• G / R / S: grab, rotate, scale selection" class="rex-help-text-item" />
-            <ui:Label text="• X / Y / Z: constrain axis  ·  Ctrl: step  ·  Shift (grab): Y plane" class="rex-help-text-item" />
-            <ui:Label text="• LMB / Enter: confirm  ·  RMB / Esc: cancel" class="rex-help-text-item" />
-        </ui:VisualElement>
+        <ui:Button name="help-btn" class="rex-placer-btn" />
     </ui:VisualElement>
 </ui:UXML>

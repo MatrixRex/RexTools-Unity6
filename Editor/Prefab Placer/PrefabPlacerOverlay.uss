@@ -1,22 +1,71 @@
 /* Prefab Placer — Scene View overlay */
-.rex-placer-panel {
-    min-width: 270px;
+.rex-placer-bar {
+    flex-direction: row;
+    align-items: center;
     padding: 2px;
-}
-
-.rex-placer-panel > .rex-box {
-    margin-bottom: 4px;
-}
-
-.rex-placer-panel .rex-form-field,
-.rex-placer-panel .rex-form-toggle {
     flex-shrink: 0;
-    margin-bottom: 4px;
 }
 
-.rex-placer-panel .rex-help-text-item {
-    color: rgb(170, 170, 170);
-    margin-bottom: 2px;
+.rex-placer-btn {
+    min-width: 30px;
+    height: 22px;
+    margin: 0 1px;
+    padding: 0 5px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+}
+
+.rex-placer-btn:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.rex-placer-btn--active {
+    background-color: rgb(51, 128, 255);
+}
+
+.rex-placer-btn--active:hover {
+    background-color: rgb(77, 145, 255);
+}
+
+.rex-placer-sep {
+    width: 1px;
+    height: 16px;
+    margin: 0 3px;
+    background-color: rgba(255, 255, 255, 0.15);
+    flex-shrink: 0;
+}
+
+.rex-placer-values {
+    display: none;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.rex-placer-values--open {
+    display: flex;
+}
+
+.rex-placer-value {
+    margin: 0 2px;
+    flex-shrink: 0;
+}
+
+.rex-placer-value > .unity-base-field__label {
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    margin-right: 2px;
+    font-size: 10px;
+}
+
+.rex-placer-value > .unity-base-field__input {
+    min-width: 0;
+    width: 36px;
 }
 
 /* Scene View status pill */

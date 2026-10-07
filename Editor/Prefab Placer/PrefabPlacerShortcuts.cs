@@ -10,6 +10,12 @@ namespace RexTools.PrefabPlacer.Editor
         public bool active => PrefabPlacer.CanStartModal();
     }
 
+    /// <summary>Active when the Prefab Placer is enabled and a Scene View is focused.</summary>
+    internal class PrefabPlacerSceneContext : IShortcutContext
+    {
+        public bool active => PrefabPlacerSettings.Enabled && !PrefabPlacer.IsModalActive && UnityEditor.EditorWindow.focusedWindow is SceneView;
+    }
+
     /// <summary>Active while a G / R / S operation is running (axis keys).</summary>
     internal class PrefabPlacerModalContext : IShortcutContext
     {
@@ -25,15 +31,18 @@ namespace RexTools.PrefabPlacer.Editor
     {
         private static readonly PrefabPlacerIdleContext IdleContext = new PrefabPlacerIdleContext();
         private static readonly PrefabPlacerModalContext ModalContext = new PrefabPlacerModalContext();
+        private static readonly PrefabPlacerSceneContext SceneContext = new PrefabPlacerSceneContext();
 
         static PrefabPlacerShortcuts()
         {
             ShortcutManager.RegisterContext(IdleContext);
             ShortcutManager.RegisterContext(ModalContext);
+            ShortcutManager.RegisterContext(SceneContext);
             AssemblyReloadEvents.beforeAssemblyReload += () =>
             {
                 ShortcutManager.UnregisterContext(IdleContext);
                 ShortcutManager.UnregisterContext(ModalContext);
+                ShortcutManager.UnregisterContext(SceneContext);
             };
         }
 
@@ -54,6 +63,9 @@ namespace RexTools.PrefabPlacer.Editor
 
         [Shortcut("Rex Tools/Prefab Placer/Constrain Z", typeof(PrefabPlacerModalContext), KeyCode.Z)]
         private static void AxisZ() => PrefabPlacer.ToggleModalAxis(ModalAxis.Z);
+
+        [Shortcut("Rex Tools/Prefab Placer/Cycle Snap Mode", typeof(PrefabPlacerSceneContext), KeyCode.C)]
+        private static void CycleSnap() => PrefabPlacer.CycleSnapMode();
 
         [Shortcut("Rex Tools/Prefab Placer/Toggle Enabled")]
         private static void ToggleEnabled() => PrefabPlacerSettings.Enabled = !PrefabPlacerSettings.Enabled;
