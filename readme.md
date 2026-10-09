@@ -169,6 +169,17 @@ A batch image optimization system that scans folders, inspects the physical reso
     6.  Select the desired items (oversized images are automatically pre-selected). Click on file names to focus them in the Project view.
     7.  Click **RESIZE SELECTED** to batch process and downscale the physical files on disk via GPU.
 
+### 📊 Project Scanner
+Scans a folder for models and prefabs and reports their polycount per object. Instead of listing individual meshes, every mesh in an asset's hierarchy is combined, so you see the total vertex and triangle count of each model or prefab and which ones exceed your vertex budget.
+
+*   **Usage**:
+    1.  Go to `Tools > Rex Tools > Project Scanner`.
+    2.  Select or drag-and-drop a **Folder** to scan.
+    3.  Choose **Asset Types** (Models, Prefabs, or both), set **Max Vertices**, and toggle **Subfolders** and **LOD0 Only** (ignore LOD1+ meshes of LOD Groups).
+    4.  Click **SCAN FOLDER**.
+    5.  Review the summary and the **All**, **Over Limit** and **Within** tabs. Click column headers to sort; hover the **Meshes** count for a per-mesh breakdown. Changing **Max Vertices** updates the results without rescanning.
+    6.  Click a name to focus it in the Project view, or **SELECT OVER LIMIT** to select every object over budget.
+
 ### 🧱 Prefab Placer
 A Scene View placement tool that snaps prefabs onto any rendered surface (no colliders required) with a live preview, plus Blender-style **G / R / S** modal move, rotate and scale.
 

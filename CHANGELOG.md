@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Project Scanner: Added `Project Scanner` tool (`Tools > Rex Tools > Project Scanner`) that scans a folder for models and/or prefabs and reports polycount per object: the vertex and triangle counts of every MeshFilter and SkinnedMeshRenderer in an asset are combined into one row, with a per-mesh breakdown on hover.
+- Project Scanner: Added a **Max Vertices** budget that flags over-limit objects live (no rescan), filter tabs (All, Over Limit, Within), name search, sortable Name / Meshes / Verts / Tris columns, an optional **LOD0 Only** mode that ignores LOD1+ meshes of LOD Groups, and a **Select Over Limit** action that selects the offending assets in the Project view.
+
 
 ## [0.8.0] - 2026-09-28
 

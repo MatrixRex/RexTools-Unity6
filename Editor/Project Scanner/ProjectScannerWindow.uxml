@@ -1,0 +1,108 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi:noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <ui:VisualElement class="rex-root-padding rex-modal-root">
+        <!-- Tier 1: Fixed Header -->
+        <ui:VisualElement class="rex-header-row rex-modal-header">
+            <ui:VisualElement class="rex-header-stack">
+                <ui:Label text="REXTOOLS" class="rex-brand-label" />
+                <ui:Label text="Project Scanner" class="rex-tool-title" />
+            </ui:VisualElement>
+            <ui:Button name="help-btn" class="rex-help-btn" tooltip="Toggle Instructions" />
+        </ui:VisualElement>
+
+        <!-- Help Box -->
+        <ui:VisualElement name="help-box" class="rex-help-box rex-box rex-hidden">
+            <ui:Label text="HOW TO USE PROJECT SCANNER:" class="rex-help-text-title" />
+            <ui:Label text="• Select or drop a folder containing your models and/or prefabs." class="rex-help-text-item" />
+            <ui:Label text="• Set 'Max Vertices' to the vertex budget a single object should stay under." class="rex-help-text-item" />
+            <ui:Label text="• Click 'SCAN FOLDER'. Each model or prefab is listed once, with the vertex and triangle counts of all its meshes combined." class="rex-help-text-item" />
+            <ui:Label text="• Objects over the budget are highlighted. Hover the MESHES column to see the per-mesh breakdown." class="rex-help-text-item" />
+            <ui:Label text="• Enable 'LOD0 Only' to ignore the LOD1+ meshes of objects that have a LOD Group." class="rex-help-text-item" />
+            <ui:Label text="• Click a name to highlight it in the Project view, or 'SELECT OVER LIMIT' to select every object over budget." class="rex-help-text-item" />
+        </ui:VisualElement>
+
+        <!-- Tier 2: Scrollable Housing Container (Anti-Squash Compliant) -->
+        <ui:ScrollView mode="Vertical" class="rex-modal-content-scroll">
+            <!-- Configuration Box -->
+            <ui:VisualElement class="rex-box rex-no-squash" style="margin-top: 4px; margin-bottom: 8px;">
+                <ui:Label text="MESH POLYCOUNT SCAN" class="rex-section-label" />
+
+                <!-- Folder Selector Row -->
+                <ui:VisualElement class="rex-row" style="margin-bottom: 6px;">
+                    <ui:Label text="Folder" class="rex-form-label" />
+                    <ui:VisualElement name="folder-selector-container" style="flex-grow: 1; flex-shrink: 1; min-width: 0;" />
+                </ui:VisualElement>
+
+                <ui:DropdownField name="source-field" label="Asset Types" class="rex-form-field project-scanner-form-field" tooltip="Which assets to scan: model files (FBX, OBJ, ...), prefabs, or both" />
+                <ui:IntegerField name="max-verts-field" label="Max Vertices" value="10000" class="rex-form-field project-scanner-form-field" tooltip="Vertex budget per object. Objects whose combined vertex count is above this are flagged. Changing it updates the results without rescanning." />
+
+                <!-- Toggles Row -->
+                <ui:VisualElement class="project-scanner-toggles-row">
+                    <ui:Toggle name="subfolders-toggle" label="Subfolders" value="true" class="project-scanner-inline-toggle" tooltip="Recursively scan all subdirectories inside the selected folder" />
+                    <ui:Toggle name="lod0-toggle" label="LOD0 Only" value="true" class="project-scanner-inline-toggle" tooltip="For objects with a LOD Group, only count the LOD0 meshes" />
+                </ui:VisualElement>
+
+                <!-- Scan Button -->
+                <ui:Button name="scan-btn" text="SCAN FOLDER" class="rex-action-button rex-action-button--pack" style="height: 32px; margin-top: 2px;" />
+            </ui:VisualElement>
+
+            <!-- Results Summary & Filter Panel (Visible after scan) -->
+            <ui:VisualElement name="results-summary-panel" class="rex-box rex-no-squash rex-hidden" style="margin-bottom: 8px;">
+                <ui:Label text="SCAN SUMMARY &amp; FILTERS" class="rex-section-label" />
+
+                <!-- Statistics Metrics Card -->
+                <ui:VisualElement class="rex-stats-card">
+                    <ui:VisualElement class="rex-stats-row">
+                        <ui:VisualElement class="rex-stats-item">
+                            <ui:Label name="stat-total" text="0" class="rex-stats-val" />
+                            <ui:Label text="OBJECTS" class="rex-stats-label" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="rex-stats-item">
+                            <ui:Label name="stat-over" text="0" class="rex-stats-val rex-stats-val--over" />
+                            <ui:Label text="OVER LIMIT" class="rex-stats-label" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="rex-stats-item">
+                            <ui:Label name="stat-within" text="0" class="rex-stats-val rex-stats-val--within" />
+                            <ui:Label text="WITHIN" class="rex-stats-label" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="rex-stats-item">
+                            <ui:Label name="stat-verts" text="0" class="rex-stats-val" />
+                            <ui:Label text="TOTAL VERTS" class="rex-stats-label" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Search Bar Container -->
+                <ui:VisualElement name="search-bar-container" style="margin-bottom: 5px;" />
+
+                <!-- Filter Tabs -->
+                <ui:VisualElement class="rex-filter-row">
+                    <ui:Button name="filter-all-btn" text="All (0)" class="rex-filter-btn rex-filter-btn--active" />
+                    <ui:Button name="filter-over-btn" text="Over Limit (0)" class="rex-filter-btn" />
+                    <ui:Button name="filter-within-btn" text="Within (0)" class="rex-filter-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Results Table Box (Visible after scan) -->
+            <ui:VisualElement name="results-table-panel" class="rex-box rex-no-squash rex-hidden" style="padding: 0;">
+                <!-- Table Header (click to sort) -->
+                <ui:VisualElement class="project-scanner-table-header">
+                    <ui:Label text="" style="width: 22px;" />
+                    <ui:Label name="sort-name" text="NAME" class="rex-th project-scanner-sortable" style="flex-grow: 1; min-width: 60px;" />
+                    <ui:Label name="sort-meshes" text="MESHES" class="rex-th project-scanner-sortable" style="width: 50px; -unity-text-align: middle-right;" />
+                    <ui:Label name="sort-verts" text="VERTS" class="rex-th project-scanner-sortable" style="width: 72px; -unity-text-align: middle-right;" />
+                    <ui:Label name="sort-tris" text="TRIS" class="rex-th project-scanner-sortable" style="width: 72px; -unity-text-align: middle-right; margin-right: 6px;" />
+                    <ui:Label text="STATUS" class="rex-th" style="width: 60px; -unity-text-align: middle-center;" />
+                </ui:VisualElement>
+
+                <!-- Virtualized Item Rows (height set from row count in code) -->
+                <ui:ListView name="items-list" fixed-item-height="26" virtualization-method="FixedHeight" selection-type="None" show-alternating-row-backgrounds="None" style="flex-shrink: 0;" />
+            </ui:VisualElement>
+        </ui:ScrollView>
+
+        <!-- Tier 3: Fixed Footer Action Row -->
+        <ui:VisualElement class="rex-row rex-modal-btn-row">
+            <ui:Button name="clear-btn" text="CLEAR" class="rex-button rex-modal-cancel-btn" tooltip="Clear scan results and reset list" />
+            <ui:Button name="select-over-btn" text="SELECT OVER LIMIT (0)" class="rex-action-button rex-action-button--pack rex-modal-submit-btn" tooltip="Select every object over the vertex budget in the Project view" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

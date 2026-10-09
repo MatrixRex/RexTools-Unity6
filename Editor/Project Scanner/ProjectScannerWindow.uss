@@ -1,0 +1,256 @@
+/* =========================================================================
+   Project Scanner Tool Specific Styles
+   Adheres to RexTools 3-Tier Anti-Squash & Layout Alignment Architecture
+   ========================================================================= */
+
+/* Form fields: inputs fill the row next to the shared 110px .rex-form-field label */
+.project-scanner-form-field > .unity-base-field__input {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.project-scanner-form-field {
+    margin-bottom: 6px;
+}
+
+/* Compact Inline Toggles Row (indented to line up with form inputs) */
+.project-scanner-toggles-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-left: 116px;
+    margin-top: 2px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.project-scanner-inline-toggle {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 12px;
+    margin-top: 2px;
+    margin-bottom: 2px;
+    flex-shrink: 0;
+}
+
+.project-scanner-inline-toggle > .unity-toggle__label {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-left: 2px;
+    margin-right: 4px;
+    font-size: 11px;
+    color: rgb(180, 180, 180);
+    -unity-text-align: middle-left;
+    flex-shrink: 0;
+}
+
+.project-scanner-inline-toggle > .unity-toggle__input {
+    margin-left: 0;
+    padding-left: 0;
+    flex-shrink: 0;
+}
+
+/* Statistics Banner */
+.rex-stats-card {
+    background-color: rgba(30, 30, 30, 0.6);
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: #262626;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.rex-stats-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+}
+
+.rex-stats-item {
+    align-items: center;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.rex-stats-val {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: #66CCFF;
+}
+
+.rex-stats-val--over {
+    color: #FFAA33;
+}
+
+.rex-stats-val--within {
+    color: #55DD88;
+}
+
+.rex-stats-label {
+    font-size: 9px;
+    color: #888;
+    
+    margin-top: 1px;
+    -unity-text-align: middle-center;
+}
+
+/* Filter Tab Group */
+.rex-filter-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 3px;
+    margin-bottom: 3px;
+    flex-shrink: 0;
+}
+
+.rex-filter-btn {
+    height: 20px;
+    padding-left: 7px;
+    padding-right: 7px;
+    font-size: 10px;
+    background-color: #282828;
+    border-width: 1px;
+    border-color: #383838;
+    border-radius: 3px;
+    margin-right: 3px;
+    color: #999;
+    cursor: link;
+}
+
+.rex-filter-btn:hover {
+    background-color: #333;
+    color: #ccc;
+}
+
+.rex-filter-btn--active {
+    background-color: #383838;
+    border-color: #3380FF;
+    color: #fff;
+    -unity-font-style: bold;
+}
+
+/* Table Header */
+.project-scanner-table-header {
+    flex-direction: row;
+    align-items: center;
+    height: 22px;
+    background-color: rgba(20, 20, 20, 0.6);
+    border-bottom-width: 1px;
+    border-bottom-color: #222;
+    padding-left: 4px;
+    padding-right: 4px;
+    flex-shrink: 0;
+}
+
+.rex-th {
+    font-size: 9px;
+    color: #777;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+
+.project-scanner-sortable {
+    cursor: link;
+}
+
+.project-scanner-sortable:hover {
+    color: #bbb;
+}
+
+.project-scanner-sortable--active {
+    color: #66CCFF;
+}
+
+/* Table Rows */
+.project-scanner-item {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+    padding-left: 4px;
+    padding-right: 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(0, 0, 0, 0.2);
+    flex-shrink: 0;
+}
+
+.project-scanner-item:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.project-scanner-item--over {
+    background-color: rgba(255, 170, 51, 0.05);
+}
+
+.project-scanner-item-icon {
+    width: 16px;
+    height: 16px;
+    margin-left: 1px;
+    margin-right: 5px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.project-scanner-item-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 60px;
+    font-size: 11px;
+    color: #ccc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: link;
+    padding: 0;
+    margin: 0;
+    -unity-text-align: middle-left;
+}
+
+.project-scanner-item-name:hover {
+    color: #fff;
+    -unity-font-style: bold;
+}
+
+.project-scanner-item-num {
+    font-size: 10px;
+    color: #999;
+    -unity-text-align: middle-right;
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.project-scanner-item-num--over {
+    color: #FFAA33;
+    -unity-font-style: bold;
+}
+
+.project-scanner-item-num--within {
+    color: #55DD88;
+}
+
+/* Status Badges */
+.rex-status-badge {
+    width: 60px;
+    height: 17px;
+    border-radius: 3px;
+    font-size: 9px;
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+    padding: 0 2px;
+    border-width: 1px;
+}
+
+.rex-status-badge--over {
+    background-color: rgba(255, 170, 51, 0.12);
+    border-color: rgba(255, 170, 51, 0.4);
+    color: #FFAA33;
+}
+
+.rex-status-badge--within {
+    background-color: rgba(85, 221, 136, 0.12);
+    border-color: rgba(85, 221, 136, 0.4);
+    color: #55DD88;
+}
