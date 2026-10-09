@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Prefab Placer:** press `C` in the Scene View to cycle Snap Mode (Off, Surface Normal, Upright, Y Plane); the new mode is shown briefly as a Scene View notification. Rebindable in Edit > Shortcuts.
 - **Prefab Placer:** X/Y/Z constrained Grab / Rotate / Scale now follow the Scene View's native Global / Local pivot rotation toggle (previously always global; scale was always local).
+- Project Scanner: Added `Project Scanner` tool (`Tools > Rex Tools > Project Scanner`) that scans a folder for models and/or prefabs and reports polycount per object: the vertex and triangle counts of every MeshFilter and SkinnedMeshRenderer in an asset are combined into one row, with a per-mesh breakdown on hover.
+- Project Scanner: Added a **Max Vertices** budget that flags over-limit objects live (no rescan), filter tabs (All, Over Limit, Within), name search, sortable Name / Meshes / Verts / Tris columns, an optional **LOD0 Only** mode that ignores LOD1+ meshes of LOD Groups, and a **Select Over Limit** action that selects the offending assets in the Project view.
 
 ### Changed
 - **Prefab Placer:** the Scene View overlay is now a compact horizontal toolbar (like Unity's own tool overlay). Settings are toggle/cycle text buttons in a horizontal row with details in tooltips; Offset / Rotate Step / Scale Step sit in a collapsible values section.
