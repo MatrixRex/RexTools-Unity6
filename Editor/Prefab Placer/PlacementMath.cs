@@ -45,7 +45,8 @@ namespace RexTools.PrefabPlacer.Editor
             switch (mode)
             {
                 case SnapMode.SurfaceNormal: return Align(baseRotation, localUp, surfaceNormal);
-                case SnapMode.Upright: return Align(baseRotation, localUp, Vector3.up);
+                case SnapMode.Upright:
+                case SnapMode.Span: return Align(baseRotation, localUp, Vector3.up);
                 default: return baseRotation;
             }
         }

@@ -69,7 +69,7 @@ namespace RexTools.PrefabPlacer.Editor
             if (picked != null)
             {
                 hit.GameObject = picked;
-                if (TryHitObject(picked, ray, out hit.Point, out hit.Normal)) return true;
+                if (TryHitObject(picked, ray, true, out hit.Point, out hit.Normal)) return true;
             }
 
             // Collider-only geometry that isn't rendered (or no renderer found at all).
@@ -84,7 +84,13 @@ namespace RexTools.PrefabPlacer.Editor
             return false;
         }
 
-        private static bool TryHitObject(GameObject picked, Ray ray, out Vector3 point, out Vector3 normal)
+        /// <summary>Intersects an arbitrary world ray with one object's mesh, terrain or collider (no bounds fallback).</summary>
+        public static bool TryHitRay(GameObject target, Ray ray, out Vector3 point)
+        {
+            return TryHitObject(target, ray, false, out point, out _);
+        }
+
+        private static bool TryHitObject(GameObject picked, Ray ray, bool allowBoundsFallback, out Vector3 point, out Vector3 normal)
         {
             point = default;
             normal = Vector3.up;
@@ -121,7 +127,7 @@ namespace RexTools.PrefabPlacer.Editor
                 return true;
             }
 
-            if (renderer != null && renderer.bounds.IntersectRay(ray, out float distance))
+            if (allowBoundsFallback && renderer != null && renderer.bounds.IntersectRay(ray, out float distance))
             {
                 point = ray.GetPoint(distance);
                 normal = Vector3.up;
@@ -184,7 +190,7 @@ namespace RexTools.PrefabPlacer.Editor
             return false;
         }
 
-        private static bool TryPhysicsRaycast(Ray ray, GameObject[] ignore, out RaycastHit best)
+        internal static bool TryPhysicsRaycast(Ray ray, GameObject[] ignore, out RaycastHit best)
         {
             best = default;
             RaycastHit[] hits = Physics.RaycastAll(ray, float.MaxValue, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);

@@ -55,6 +55,8 @@ namespace RexTools.PrefabPlacer.Editor
         private float accumAngle;
         private Vector3 rotAxis = Vector3.up;
         private float rotSignedAngle;
+        private bool hasSpan;
+        private SpanPose primarySpan;
         private int undoGroup;
         private bool toolsHiddenBefore;
 
@@ -202,6 +204,7 @@ namespace RexTools.PrefabPlacer.Editor
         {
             Ray ray = HandleUtility.GUIPointToWorldRay(mouse);
             Ray startRay = HandleUtility.GUIPointToWorldRay(startMouse);
+            hasSpan = false;
 
             if (Axis != ModalAxis.None)
             {
@@ -242,10 +245,10 @@ namespace RexTools.PrefabPlacer.Editor
 
             if (mode != SnapMode.Off && SurfaceRaycaster.TryHit(samplePoint, ignore, out SurfaceHit hit))
             {
-                Transform p = targets[primary];
+                if (mode == SnapMode.Span && UpdateGrabSpan(hit)) return;
+
                 Quaternion rotation = ResolveGrabRotation(primary, mode, hit.Normal);
-                Vector3 worldScale = p.parent != null ? Vector3.Scale(p.parent.lossyScale, startScale[primary]) : startScale[primary];
-                Vector3 position = PlacementMath.ResolvePosition(hit.Point, rotation, localUps[primary], worldScale, localBounds[primary]);
+                Vector3 position = PlacementMath.ResolvePosition(hit.Point, rotation, localUps[primary], GrabWorldScale(primary), localBounds[primary]);
                 Vector3 delta = position - startPos[primary];
 
                 for (int i = 0; i < targets.Length; i++)
@@ -265,6 +268,46 @@ namespace RexTools.PrefabPlacer.Editor
                 if (ctrl) delta = SnapVector(delta, EditorSnapSettings.move);
                 ApplyTranslation(delta, keepRotation: true);
             }
+        }
+
+        /// <summary>
+        /// Span: each target rests its own two ends on the surface where the primary's move takes it.
+        /// Falls back to the regular snap (returns false) when the primary finds no surface under its ends.
+        /// </summary>
+        private bool UpdateGrabSpan(SurfaceHit hit)
+        {
+            Vector3 shift = hit.Point - startPos[primary];
+            if (!SpanPlacement.TryResolve(hit.Point, hit.GameObject, grabRot[primary], GrabWorldScale(primary), localBounds[primary], ignore, out primarySpan))
+            {
+                return false;
+            }
+
+            Vector3 delta = primarySpan.Position - startPos[primary];
+            for (int i = 0; i < targets.Length; i++)
+            {
+                if (i == primary)
+                {
+                    targets[i].SetPositionAndRotation(primarySpan.Position, primarySpan.Rotation);
+                }
+                else if (SpanPlacement.TryResolve(startPos[i] + shift, null, grabRot[i], GrabWorldScale(i), localBounds[i], ignore, out SpanPose pose))
+                {
+                    targets[i].SetPositionAndRotation(pose.Position, pose.Rotation);
+                }
+                else
+                {
+                    targets[i].SetPositionAndRotation(startPos[i] + delta, PlacementMath.Align(grabRot[i], PlacementMath.GetLocalUpAxis(grabRot[i]), Vector3.up));
+                }
+            }
+
+            hasSpan = true;
+            ValueText = FormatVector(delta);
+            return true;
+        }
+
+        private Vector3 GrabWorldScale(int index)
+        {
+            Transform parent = targets[index].parent;
+            return parent != null ? Vector3.Scale(parent.lossyScale, startScale[index]) : startScale[index];
         }
 
         /// <summary>Re-aligns the object's up axis to the surface, or with Keep Rotation layers the alignment over its existing rotation.</summary>
@@ -388,6 +431,7 @@ namespace RexTools.PrefabPlacer.Editor
                     if (distance > 1e-4f) Handles.DrawDottedLine(from, to, 4f);
                 }
                 if (distance > 1e-4f) Handles.Label(to, $"  {distance:0.###} u");
+                if (hasSpan) PrefabPlacer.DrawSpan(primarySpan, new Color(0.4f, 0.8f, 1f, 0.9f));
             }
             else if (!string.IsNullOrEmpty(ValueText))
             {

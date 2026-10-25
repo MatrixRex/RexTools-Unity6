@@ -57,6 +57,8 @@ namespace RexTools.PrefabPlacer.Editor
         private static Quaternion poseRotation = Quaternion.identity;
         private static Vector3 poseSurfacePoint;
         private static Vector3 poseUp = Vector3.up;
+        private static bool hasSpan;
+        private static SpanPose span;
         private static GameObject hoveredInstance;
         private static float? lastPlacedHeight;
         /// <summary>Random spin for the next placement (Random Rotate); rolled when place mode starts and after each placement.</summary>
@@ -498,6 +500,7 @@ namespace RexTools.PrefabPlacer.Editor
         private static void UpdatePlacePose()
         {
             hasPose = false;
+            hasSpan = false;
             hoveredInstance = null;
             if (source.Asset == null) return;
 
@@ -509,6 +512,7 @@ namespace RexTools.PrefabPlacer.Editor
             Vector3 point;
             Vector3 normal = Vector3.up;
             bool hit;
+            bool onSurface = false;
 
             if (mode == SnapMode.Off || mode == SnapMode.YPlane)
             {
@@ -520,6 +524,7 @@ namespace RexTools.PrefabPlacer.Editor
                 hit = SurfaceRaycaster.TryHit(lastMouse, null, out SurfaceHit surfaceHit);
                 picked = surfaceHit.GameObject;
                 point = surfaceHit.Point;
+                onSurface = hit;
                 if (hit) normal = surfaceHit.Normal;
                 else hit = RaycastPlacementPlane(ray, out point);
             }
@@ -538,6 +543,19 @@ namespace RexTools.PrefabPlacer.Editor
             Quaternion baseRotation = PrefabPlacerSettings.RandomRotate
                 ? PlacementMath.ApplySpin(source.Rotation, source.LocalUp, placeSpinAngle)
                 : source.Rotation;
+
+            if (mode == SnapMode.Span && onSurface
+                && SpanPlacement.TryResolve(point, picked, baseRotation, source.WorldScale, preview.LocalBounds, null, out span))
+            {
+                hasSpan = true;
+                poseRotation = span.Rotation;
+                posePosition = span.Position;
+                poseSurfacePoint = span.Contact;
+                poseUp = poseRotation * span.LocalUp;
+                hasPose = true;
+                return;
+            }
+
             poseRotation = PlacementMath.ResolveRotation(baseRotation, source.LocalUp, mode, normal);
             posePosition = PlacementMath.ResolvePosition(point, poseRotation, source.LocalUp, source.WorldScale, preview.LocalBounds);
             poseSurfacePoint = point;
@@ -645,6 +663,8 @@ namespace RexTools.PrefabPlacer.Editor
                     Handles.DrawWireDisc(poseSurfacePoint, poseUp, size);
                     Handles.DrawLine(poseSurfacePoint, poseSurfacePoint + poseUp * size * 2f);
                 }
+
+                if (hasSpan) DrawSpan(span, PreviewColor);
             }
 
             if (hoveredInstance != null && PlacementMath.TryGetWorldBounds(hoveredInstance, out Bounds hoverBounds))
@@ -652,6 +672,33 @@ namespace RexTools.PrefabPlacer.Editor
                 using (new Handles.DrawingScope(DeleteColor))
                 {
                     Handles.DrawWireCube(hoverBounds.center, hoverBounds.size);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Span overlay: the object's bottom line, a disc at each support point it rests on, and a dot per probe
+        /// (red where a probe found no surface).
+        /// </summary>
+        internal static void DrawSpan(SpanPose pose, Color color)
+        {
+            using (new Handles.DrawingScope(color))
+            {
+                Handles.DrawDottedLine(pose.EndA, pose.EndB, 3f);
+                Handles.DrawWireDisc(pose.SupportA, Vector3.up, HandleUtility.GetHandleSize(pose.SupportA) * 0.1f);
+                if (pose.SupportB != pose.SupportA)
+                {
+                    Handles.DrawWireDisc(pose.SupportB, Vector3.up, HandleUtility.GetHandleSize(pose.SupportB) * 0.1f);
+                }
+            }
+
+            if (pose.Samples == null) return;
+            for (int i = 0; i < pose.Samples.Length; i++)
+            {
+                Vector3 p = pose.Samples[i];
+                using (new Handles.DrawingScope(pose.SampleHits[i] ? color : DeleteColor))
+                {
+                    Handles.DrawSolidDisc(p, Vector3.up, HandleUtility.GetHandleSize(p) * 0.025f);
                 }
             }
         }

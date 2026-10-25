@@ -9,7 +9,9 @@ namespace RexTools.PrefabPlacer.Editor
         SurfaceNormal,
         Upright,
         /// <summary>No surface snapping: move on the horizontal plane at the object's previous Y. Hold Shift while grabbing to use it from any mode.</summary>
-        YPlane
+        YPlane,
+        /// <summary>Rest the two ends of the object's long axis (from its object-space bounds) on the surface, pitching it along slopes and steps.</summary>
+        Span
     }
 
     public enum GrabMode

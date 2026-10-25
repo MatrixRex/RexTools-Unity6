@@ -154,7 +154,7 @@ namespace RexTools.PrefabPlacer.Editor
             button.EnableInClassList(ActiveClass, active);
         }
 
-        private static readonly string[] SnapLabels = { "0:Off", "1:Nrm", "2:Up", "3:YPl" };
+        private static readonly string[] SnapLabels = { "0:Off", "1:Nrm", "2:Up", "3:YPl", "4:Spn" };
 
         private static string OptionLine(bool current, int number, string text)
         {
@@ -173,6 +173,7 @@ namespace RexTools.PrefabPlacer.Editor
                 OptionLine(snap == SnapMode.SurfaceNormal, 1, "Surface Normal: sit on the surface and tilt to its normal.") +
                 OptionLine(snap == SnapMode.Upright, 2, "Upright: sit on the surface and stay upright.") +
                 OptionLine(snap == SnapMode.YPlane, 3, "Y Plane: no surface snapping, grab slides on the horizontal plane at the object's previous Y.") +
+                OptionLine(snap == SnapMode.Span, 4, "Span: rest both ends of the object's long axis on the surface and tilt along it (logs, planks, fences over uneven ground).") +
                 "Hold Shift while grabbing to use Y Plane from any mode.");
 
             bool bounds = PrefabPlacerSettings.Anchor == PlacementAnchor.BoundsBottom;
