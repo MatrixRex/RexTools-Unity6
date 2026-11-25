@@ -138,22 +138,22 @@ namespace RexTools.PrefabReplacer.Editor
             var optRow = new VisualElement();
             optRow.AddToClassList("rex-row");
             var localToggle = new Toggle("Match Local Transform") { value = matchLocal };
+            var globalToggle = new Toggle("Match Global Transform") { value = matchGlobal };
             localToggle.RegisterValueChangedCallback(evt => {
                 matchLocal = evt.newValue;
                 if (matchLocal) matchGlobal = false;
                 RexProjectPrefs.SetBool("PrefabReplacer", "MatchLocal", matchLocal);
                 RexProjectPrefs.SetBool("PrefabReplacer", "MatchGlobal", matchGlobal);
-                RefreshOptions(bottomBox);
+                globalToggle.SetValueWithoutNotify(matchGlobal);
             });
             optRow.Add(localToggle);
 
-            var globalToggle = new Toggle("Match Global Transform") { value = matchGlobal };
             globalToggle.RegisterValueChangedCallback(evt => {
                 matchGlobal = evt.newValue;
                 if (matchGlobal) matchLocal = false;
                 RexProjectPrefs.SetBool("PrefabReplacer", "MatchLocal", matchLocal);
                 RexProjectPrefs.SetBool("PrefabReplacer", "MatchGlobal", matchGlobal);
-                RefreshOptions(bottomBox);
+                localToggle.SetValueWithoutNotify(matchLocal);
             });
             optRow.Add(globalToggle);
             bottomBox.Add(optRow);
@@ -165,12 +165,6 @@ namespace RexTools.PrefabReplacer.Editor
             root.Add(bottomBox);
 
             RefreshLists();
-        }
-
-        private void RefreshOptions(VisualElement box)
-        {
-            box.Q<Toggle>("Match Local Transform").SetValueWithoutNotify(matchLocal);
-            box.Q<Toggle>("Match Global Transform").SetValueWithoutNotify(matchGlobal);
         }
 
         private VisualElement CreateListColumn(string title, List<GameObject> list, bool isOriginal)
@@ -328,19 +322,20 @@ namespace RexTools.PrefabReplacer.Editor
                 GameObject bestMatch = FindBestMatch(orig.name);
                 if (bestMatch == null) continue;
 
-                GameObject newObj = (GameObject)PrefabUtility.InstantiatePrefab(bestMatch);
+                GameObject newObj = (GameObject)PrefabUtility.InstantiatePrefab(bestMatch, orig.scene);
                 Undo.RegisterCreatedObjectUndo(newObj, "Create Replacement");
+
+                // Parent first: reparenting afterwards would rescale the object under a scaled parent.
+                newObj.transform.SetParent(orig.transform.parent);
 
                 if (matchGlobal)
                 {
                     newObj.transform.position = orig.transform.position;
                     newObj.transform.rotation = orig.transform.rotation;
                     newObj.transform.localScale = orig.transform.localScale;
-                    newObj.transform.SetParent(orig.transform.parent);
                 }
                 else
                 {
-                    newObj.transform.SetParent(orig.transform.parent);
                     newObj.transform.localPosition = orig.transform.localPosition;
                     newObj.transform.localRotation = orig.transform.localRotation;
                     newObj.transform.localScale = orig.transform.localScale;

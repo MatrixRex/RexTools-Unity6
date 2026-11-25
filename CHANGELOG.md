@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [0.9.1] - 2026-11-25
+
+### Fixed
+- Prefab Replacer: toggling **Match Local Transform** / **Match Global Transform** no longer throws a `NullReferenceException`, and the other option now unchecks as intended.
+- Prefab Replacer: **Match Global Transform** no longer gives replacements the wrong scale under a scaled parent.
+- Prefab Replacer: replacements for root objects are now created in the original object's scene instead of the active scene.
+
 ## [0.9.0] - 2026-11-25
 
 ### Added
