@@ -192,6 +192,16 @@ A Scene View placement tool that snaps prefabs onto any rendered surface (no col
     6.  Turn **Enabled** off to restore Unity's default keys (e.g. R = Scale tool). Keys can be rebound in `Edit > Shortcuts > Rex Tools`.
 
 
+### 🎯 Visual Focus
+Replaces Unity's **Frame Selected** (F) with framing based on what you can see. The Scene View camera fits every visible renderer and terrain under the selection, not just the root object.
+
+*   **Usage**:
+    1.  Select one or more objects in the Scene View or Hierarchy and press **F**. The view keeps its angle and fits their visuals.
+    2.  UI, disabled or hidden objects and hidden layers are ignored. If nothing visible is found (empty object, UI only), Unity's default framing is used.
+    3.  Open `Tools > Rex Tools > Visual Focus` (or `Preferences > Rex Tools > Visual Focus`) to set **Fill**, the share of the view the visuals cover (default 0.7), or to turn the tool off.
+    4.  The key can be rebound in `Edit > Shortcuts > Rex Tools`.
+
+
 ---
 
 ## 🚀 Getting Started
