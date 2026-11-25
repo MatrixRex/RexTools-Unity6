@@ -157,6 +157,25 @@ A dedicated editor for single-color palette textures (16x16, 32x32, 64x64). Segm
     8.  Use **Reset Grid Colors** or **Reset Selected** to revert cells back to their original texture colors.
     9.  Click **SAVE & OVERWRITE** to manually update the original PNG asset file on disk, or **Save As Copy...** to export to a new PNG file.
 
+### 🎞️ Animation Event Copier
+Copies animation events from the clips of one model (FBX) to the clips of another, so you don't have to recreate them by hand.
+
+*   **Usage**:
+    1.  Go to `Tools > Rex Tools > Animation Event Copier`.
+    2.  Assign the **Source FBX** (has the events) and the **Target FBX** (receives them).
+    3.  Under **Clip Mapping**, pick a source clip for each target clip, or **None** to leave it alone. Clips with identical names are matched automatically; **AUTO-MATCH BY NAME** restores those matches.
+    4.  Click **COPY ANIMATION EVENTS**. A mapped source clip's events replace the target clip's events, and the target model is reimported. Source clips with no events change nothing.
+
+### 🔁 Prefab Replacer
+Replaces objects in the scene with prefabs, pairing them by name and keeping each object's parent and transform.
+
+*   **Usage**:
+    1.  Go to `Tools > Rex Tools > Prefab Replacer`.
+    2.  Set the **Replacement Folder** that **Find Similar** searches for prefabs.
+    3.  Fill **Originals** (scene objects) and **Replacements** (prefabs) with **Get Selected**, or use **Find Similar** on one list to match names against the other.
+    4.  Choose **Match Local Transform** or **Match Global Transform**.
+    5.  Click **REPLACE ALL**. Each original is replaced by the prefab whose name shares the longest beginning with its own; originals with no match are left alone. The replacement can be undone.
+
 ### 🗜️ Image Resizer
 A batch image optimization system that scans folders, inspects the physical resolutions of texture files on disk, compares them against the `Max Size` defined in their Unity Texture Import Settings (or platform overrides), and downscales the actual source files on disk to match. This eliminates wasted repository storage, Git LFS bandwidth, and import overhead without affecting in-game visual fidelity.
 
@@ -184,11 +203,11 @@ Scans a folder for models and prefabs and reports their polycount per object. In
 A Scene View placement tool that snaps prefabs onto any rendered surface (no colliders required) with a live preview, plus Blender-style **G / R / S** modal move, rotate and scale.
 
 *   **Usage**:
-    1.  Go to `Tools > Rex Tools > Prefab Placer` to enable the tool and show its Scene View overlay.
-    2.  Pick a **Snap Mode**: **Off** (ignore surfaces, move on a plane), **Surface Normal** (tilt to the surface), **Upright** (sit on the surface, stay level), **Y Plane** (no surface snapping; grab slides on the horizontal plane at the object's previous Y), or **Span** (for long objects like logs, planks and fences: the object is laid along the longest axis of its object-space bounds, the surface is probed straight down at points along it, and the bottom of its bounds rests on the highest supports like a real rigid object (whatever the pivot), so it tilts across slopes and steps, bridges dips and overhangs cliff edges instead of balancing on its pivot). Choose the **Anchor** (**Pivot** or **Bounds Bottom**) and an optional **Offset**.
+    1.  Go to `Tools > Rex Tools > Prefab Placer` to enable the tool and show its Scene View overlay, a compact horizontal toolbar. Click its buttons to toggle or cycle settings (hover for details); **Val** expands the Offset, Rotate Step and Scale Step fields.
+    2.  Pick a **Snap Mode**: **Off** (ignore surfaces, move on a plane), **Surface Normal** (tilt to the surface), **Upright** (sit on the surface, stay level), **Y Plane** (no surface snapping; grab slides on the horizontal plane at the object's previous Y), or **Span** (for long objects like logs, planks and fences: the object is laid along the longest axis of its object-space bounds, the surface is probed straight down at points along it, and the bottom of its bounds rests on the highest supports like a real rigid object (whatever the pivot), so it tilts across slopes and steps, bridges dips and overhangs cliff edges instead of balancing on its pivot). Choose the **Anchor** (**Pivot** or **Bounds Bottom**) and an optional **Offset**. Press **C** in the Scene View to cycle the Snap Mode.
     3.  Select a prefab in the **Project** window (keeps the prefab's own rotation/scale) or a prefab instance in the **Scene** (keeps that instance's current rotation/scale and parent).
     4.  Hold **Ctrl** over the Scene View to see a preview at the cursor. **Ctrl + Left-click** places it and selects the new instance (so the next placement keeps its rotation/scale); **Ctrl + Right-click** deletes the prefab instance highlighted in red.
-    5.  With scene objects selected, press **G** (grab), **R** (rotate) or **S** (scale) and move the mouse. Press **X / Y / Z** to constrain an axis, hold **Ctrl** to step, hold **Shift** while grabbing to slide on the Y plane from any snap mode, **Left-click / Enter** to confirm, **Right-click / Esc** to cancel. Grab snaps to surfaces using the current Snap Mode: **Grab Mode = Cursor** snaps the object to the surface under the cursor, **Offset** keeps its original offset from the cursor and snaps to the surface under the object's own screen position. Turn on **Keep Rotation** to keep the object's existing rotation while grabbing (surface alignment is applied on top instead of resetting it). Turn on **Random Rotate** to give each grabbed and placed object a random spin (the placement preview shows it before you click) (around world up when **World Y** is on, otherwise its own up axis, in multiples of **Rotate Step**). Rotate spins around the view axis by default, or around the world up axis when **World Y** is on.
+    5.  With scene objects selected, press **G** (grab), **R** (rotate) or **S** (scale) and move the mouse. Press **X / Y / Z** to constrain an axis (following the Scene View's **Global / Local** toggle), hold **Ctrl** to step, hold **Shift** while grabbing to slide on the Y plane from any snap mode, **Left-click / Enter** to confirm, **Right-click / Esc** to cancel. Grab snaps to surfaces using the current Snap Mode: **Grab Mode = Cursor** snaps the object to the surface under the cursor, **Offset** keeps its original offset from the cursor and snaps to the surface under the object's own screen position. Turn on **Keep Rotation** to keep the object's existing rotation while grabbing (surface alignment is applied on top instead of resetting it). Turn on **Random Rotate** to give each grabbed and placed object a random spin (the placement preview shows it before you click) (around world up when **World Y** is on, otherwise its own up axis, in multiples of **Rotate Step**). Rotate spins around the view axis by default, or around the world up axis when **World Y** is on.
     6.  Turn **Enabled** off to restore Unity's default keys (e.g. R = Scale tool). Keys can be rebound in `Edit > Shortcuts > Rex Tools`.
 
 
