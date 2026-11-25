@@ -5,23 +5,19 @@ namespace RexTools.TextureRepacker.Editor
 {
     public static class TextureRepackerUtils
     {
-        private static readonly Dictionary<int, Color[]> PixelCache = new Dictionary<int, Color[]>();
+        // Keyed by the texture itself, so no instance/entity ID API is needed on any Unity 6 version.
+        private static readonly Dictionary<Texture2D, Color[]> PixelCache = new Dictionary<Texture2D, Color[]>();
 
         public static void ClearCache()
         {
             PixelCache.Clear();
         }
 
-        public static void RemoveFromCache(int instanceID)
-        {
-            PixelCache.Remove(instanceID);
-        }
-
         public static void RemoveFromCache(Texture2D tex)
         {
             if (tex != null)
             {
-                PixelCache.Remove(tex.GetInstanceID());
+                PixelCache.Remove(tex);
             }
         }
 
@@ -29,7 +25,7 @@ namespace RexTools.TextureRepacker.Editor
         {
             if (tex == null) return new Color[0];
 
-            int id = tex.GetInstanceID();
+            var id = tex;
             if (PixelCache.TryGetValue(id, out var cached)) return cached;
 
             Color[] pixels;

@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Prefab Placer:** the Scene View overlay is now a compact horizontal toolbar (like Unity's own tool overlay). Settings are toggle/cycle text buttons in a horizontal row with details in tooltips; Offset / Rotate Step / Scale Step sit in a collapsible values section.
 
+### Fixed
+- Scene Pack / Texture Repacker: fixed `CS0619` compile errors on newer Unity 6 versions (e.g. 6000.6), where `GetInstanceID()` and `EditorUtility.InstanceIDToObject` are obsolete errors. `ScenePackEditor.OnOpenAsset` takes an `EntityId` on `UNITY_6000_3_OR_NEWER` and keeps the `int` form before that; the Texture Repacker pixel cache is keyed by the texture itself, so it needs no ID API on any version (`TextureRepackerUtils.RemoveFromCache(int)` is removed; use `RemoveFromCache(Texture2D)`).
+
 
 ## [0.8.0] - 2026-09-28
 

@@ -13,9 +13,15 @@ namespace RexTools.ScenePack.Editor
         private bool showHelp = false;
 
         [OnOpenAsset(1)]
+#if UNITY_6000_3_OR_NEWER
+        public static bool OnOpenAsset(EntityId entityId, int line)
+        {
+            var obj = EditorUtility.EntityIdToObject(entityId);
+#else
         public static bool OnOpenAsset(int instanceID, int line)
         {
             var obj = EditorUtility.InstanceIDToObject(instanceID);
+#endif
             if (obj is ScenePack scenePack)
             {
                 scenePack.OpenScenes(additive: false);
